@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const cfg=window.YUVIKA_ADMIN_CONFIG||{},url=(cfg.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/admin-api",key=cfg.SUPABASE_ANON_KEY||"",sk="yuvika_admin_session_v1",$=id=>document.getElementById(id);
-let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
+let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,reportSort={key:"",dir:1},reportFilters={from:"",to:"",search:""},lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
 const T={
 en:{darkMode:"🌙 Dark",lightMode:"☀ Light",adminPanel:"Admin Panel",loginSubtitle:"Sign in to manage Owner accounts.",adminId:"Admin ID",password:"Password",signIn:"Sign in →",adminConsole:"ADMIN CONSOLE",dashboard:"Dashboard",secureSession:"Secure admin session",signOut:"↪ Sign out",ownerOverview:"Owner overview",overviewSubtitle:"Monitor registered dairies, licenses and installations.",totalOwners:"Total Owners",registeredAccounts:"Registered accounts",activeOwners:"Active Owners",ownerAccountStatus:"Owner account status",activeLicenses:"Active Licenses",licenseRecords:"License records",activeInstallations:"Active Installations",deviceRecords:"Device records",ownerAccounts:"Owner accounts",selectOwner:"Select an Owner to open account details.",searchPlaceholder:"Search ID, dairy, owner, mobile, email…",allStatuses:"All statuses",active:"Active",inactive:"Inactive",customerId:"Customer ID",dairyOwner:"Dairy / Owner",mobile:"Mobile",email:"Email",plan:"Plan",status:"Status",created:"Created",loading:"Loading…",backOwners:"← Back to Owners",owners:"owners",of:"of",view:"View →",noMatches:"No matching Owner accounts.",updated:"Updated",loginSuccess:"Admin login successful.",signedOut:"Signed out.",notLinked:"Not linked",ownerDetail:"Owner Detail",accountSnapshot:"Account snapshot",activeCenters:"Active centers",masterRecords:"Master records",payments:"Payments",licenseStatus:"License status",expiry:"Expiry",businessUnits:"Business Units / Centers",licenseHistory:"License History",type:"Type",start:"Start",remainingDays:"Remaining days",deviceInstallations:"Device Installations",version:"Version",deviceId:"Device ID",installed:"Installed",lastSeen:"Last seen",notReported:"Not reported",noInstallations:"No installation records.",noLicenses:"No license records.",noPayments:"No payment records.",amount:"Amount",paymentStatus:"Payment status",method:"Method",transaction:"Transaction ID",recordSummary:"Server Record Summary",truncated:"TRUNCATED",module:"Module",center:"Center",recordStatus:"Record status",count:"Count",lastUpdated:"Last updated",historicalCenter:"Historical / Deleted Center",unassigned:"Unassigned",noRecords:"No master records found.",totalReported:"Total records reported",summaryGrouped:"Summary counts are grouped by module, status and unit.",invalidCredentials:"Admin ID or password is incorrect.",rateLimited:"Too many failed attempts. Try again after 15 minutes.",sessionExpired:"Admin session expired or invalid. Please sign in again.",adminInactive:"Admin account is inactive.",passwordChange:"Password change is required before continuing.",configMissing:"Supabase legacy anon key is missing in config.js.",unknownError:"Unexpected error. Please try again.",loginWait:"Signing in…"},
 hi:{darkMode:"🌙 डार्क",lightMode:"☀ लाइट",adminPanel:"एडमिन पैनल",loginSubtitle:"ओनर अकाउंट प्रबंधित करने के लिए लॉगिन करें।",adminId:"एडमिन आईडी",password:"पासवर्ड",signIn:"लॉगिन करें →",adminConsole:"एडमिन कंसोल",dashboard:"डैशबोर्ड",secureSession:"सुरक्षित एडमिन सेशन",signOut:"↪ लॉगआउट",ownerOverview:"ओनर का अवलोकन",overviewSubtitle:"रजिस्टर्ड डेयरी, लाइसेंस और डिवाइस देखें।",totalOwners:"कुल ओनर",registeredAccounts:"रजिस्टर्ड अकाउंट",activeOwners:"सक्रिय ओनर",ownerAccountStatus:"ओनर अकाउंट की स्थिति",activeLicenses:"सक्रिय लाइसेंस",licenseRecords:"लाइसेंस रिकॉर्ड",activeInstallations:"सक्रिय इंस्टॉलेशन",deviceRecords:"डिवाइस रिकॉर्ड",ownerAccounts:"ओनर अकाउंट",selectOwner:"अकाउंट की जानकारी देखने के लिए ओनर चुनें।",searchPlaceholder:"आईडी, डेयरी, ओनर, मोबाइल या ईमेल खोजें…",allStatuses:"सभी स्थितियाँ",active:"सक्रिय",inactive:"निष्क्रिय",customerId:"कस्टमर आईडी",dairyOwner:"डेयरी / ओनर",mobile:"मोबाइल",email:"ईमेल",plan:"प्लान",status:"स्थिति",created:"बनाने की तारीख",loading:"लोड हो रहा है…",backOwners:"← ओनर सूची पर जाएँ",owners:"ओनर",of:"में से",view:"देखें →",noMatches:"कोई ओनर अकाउंट नहीं मिला।",updated:"अपडेट",loginSuccess:"एडमिन लॉगिन सफल हुआ।",signedOut:"लॉगआउट हो गया।",notLinked:"लिंक नहीं है",ownerDetail:"ओनर विवरण",accountSnapshot:"अकाउंट सारांश",activeCenters:"सक्रिय सेंटर",masterRecords:"कुल मास्टर रिकॉर्ड",payments:"पेमेंट",licenseStatus:"लाइसेंस स्थिति",expiry:"समाप्ति",businessUnits:"बिजनेस यूनिट / सेंटर",licenseHistory:"लाइसेंस इतिहास",type:"प्रकार",start:"शुरुआत",remainingDays:"बाकी दिन",deviceInstallations:"डिवाइस इंस्टॉलेशन",version:"वर्जन",deviceId:"डिवाइस आईडी",installed:"इंस्टॉल तारीख",lastSeen:"आखिरी बार देखा",notReported:"जानकारी उपलब्ध नहीं",noInstallations:"कोई इंस्टॉलेशन रिकॉर्ड नहीं।",noLicenses:"कोई लाइसेंस रिकॉर्ड नहीं।",noPayments:"कोई पेमेंट रिकॉर्ड नहीं।",amount:"राशि",paymentStatus:"पेमेंट स्थिति",method:"तरीका",transaction:"ट्रांजैक्शन आईडी",recordSummary:"सर्वर रिकॉर्ड सारांश",truncated:"अधूरा डेटा",module:"मॉड्यूल",center:"सेंटर",recordStatus:"रिकॉर्ड स्थिति",count:"संख्या",lastUpdated:"आखिरी अपडेट",historicalCenter:"पुराना / हटाया गया सेंटर",unassigned:"असाइन नहीं",noRecords:"कोई मास्टर रिकॉर्ड नहीं मिला।",totalReported:"कुल रिकॉर्ड",summaryGrouped:"सारांश मॉड्यूल, स्थिति और यूनिट के अनुसार है।",invalidCredentials:"एडमिन आईडी या पासवर्ड गलत है।",rateLimited:"कई गलत प्रयास हुए। 15 मिनट बाद कोशिश करें।",sessionExpired:"एडमिन सेशन समाप्त या अमान्य है। फिर लॉगिन करें।",adminInactive:"एडमिन अकाउंट निष्क्रिय है।",passwordChange:"आगे बढ़ने से पहले पासवर्ड बदलना जरूरी है।",configMissing:"config.js में Supabase Legacy anon key नहीं मिली।",unknownError:"अनपेक्षित त्रुटि। दोबारा कोशिश करें।",loginWait:"लॉगिन हो रहा है…"},
@@ -187,8 +187,16 @@ async function loadOwnerRecords(d,append=false){
    return loadOwnerRecords(d,false);
   }
   const allRows=ownerRecordsCache.rows;
-  const pageRows=allRows.slice(recordOffset,recordOffset+50);
   const cols=getAdminColumns(table,allRows);
+  let visibleRows=[...allRows];
+  const from=$("admDateFrom")?.value||"",to=$("admDateTo")?.value||"",query=($("admRecordSearch")?.value||"").trim().toLowerCase();
+  reportFilters={from,to,search:query};
+  const dateValue=r=>r.collection_date??r.sale_date??r.effective_date??r.date??r.created_at??r.valid_from;
+  if(from)visibleRows=visibleRows.filter(r=>{const d=parseReportDate(dateValue(r));return Number.isFinite(d)&&d>=parseReportDate(from)});
+  if(to)visibleRows=visibleRows.filter(r=>{const d=parseReportDate(dateValue(r));return Number.isFinite(d)&&d<=parseReportDate(to)+86399999});
+  if(query)visibleRows=visibleRows.filter(r=>Object.entries(r).some(([k,v])=>!ADMIN_TECH_KEYS.has(k)&&String(v??"").toLowerCase().includes(query)));
+  if(reportSort.key){const key=reportSort.key,dir=reportSort.dir;visibleRows.sort((a,b)=>{const av=a[key],bv=b[key];const an=Number(av),bn=Number(bv);let c;if(Number.isFinite(an)&&Number.isFinite(bn))c=an-bn;else c=String(av??"").localeCompare(String(bv??""),undefined,{numeric:true,sensitivity:"base"});return c*dir;});}
+  const pageRows=visibleRows.slice(recordOffset,recordOffset+50);
   document.querySelector(".adm-record-viewer")?.setAttribute("data-current-table",table);
   const centerName=uid=>{
    const unitRecord=(d.business_units||[]).find(x=>x.unit_uid===uid);
@@ -197,12 +205,13 @@ async function loadOwnerRecords(d,append=false){
   };
   const html=pageRows.map(row=>`<tr>${cols.map(k=>`<td>${k==="unit_uid"?recordCell(centerName(row[k])):recordCell(row[k])}</td>`).join("")}</tr>`).join("");
   if(!append){
-   $("admRecordsHead").innerHTML=cols.map(k=>`<th>${esc(humanColumn(k))}</th>`).join("");
+   $("admRecordsHead").innerHTML=cols.map(k=>`<th><button type="button" class="adm-sort-header" data-sort-key="${esc(k)}">${esc(humanColumn(k))}${reportSort.key===k?(reportSort.dir===1?" ▲":" ▼"):" ↕"}</button></th>`).join("");
+   $("admRecordsHead").querySelectorAll("[data-sort-key]").forEach(btn=>btn.onclick=()=>{const key=btn.dataset.sortKey;reportSort={key,dir:reportSort.key===key?-reportSort.dir:1};recordOffset=0;loadOwnerRecords(d)});
    target.innerHTML=html||`<tr><td colspan="${Math.max(cols.length,1)}">No active records found for this Center and module.</td></tr>`;
   }else target.insertAdjacentHTML("beforeend",html);
   recordOffset+=pageRows.length;
-  $("admRecordsMeta").textContent=`${Math.min(recordOffset,allRows.length)} of ${ownerRecordsCache.total} records · Sorted ${table==="farmers"?"by Farmer Code (ascending)":"by Date (newest first)"}`;
-  $("admLoadMore").classList.toggle("hidden",recordOffset>=allRows.length);
+  $("admRecordsMeta").textContent=`${Math.min(recordOffset,visibleRows.length)} of ${visibleRows.length} filtered records (${ownerRecordsCache.total} total) · ${table==="farmers"?"Default: Farmer Code ascending":"Default: Date newest first"}`;
+  $("admLoadMore").classList.toggle("hidden",recordOffset>=visibleRows.length);
  }catch(e){target.innerHTML=`<tr><td colspan="12">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
 }
 
@@ -212,7 +221,14 @@ async function getAllCurrentReportRows(d){
  if(!table)throw new Error("Please select a module first.");
  const key=`${d.customer?.customer_id||""}|${table}|${unit}`;
  if(ownerRecordsCache.key===key&&ownerRecordsCache.rows.length>=ownerRecordsCache.total){
-  return {table,unit,rows:ownerRecordsCache.rows};
+  let rows=[...ownerRecordsCache.rows];
+  const from=$("admDateFrom")?.value||"",to=$("admDateTo")?.value||"",query=($("admRecordSearch")?.value||"").trim().toLowerCase();
+  const dateValue=r=>r.collection_date??r.sale_date??r.effective_date??r.date??r.created_at??r.valid_from;
+  if(from)rows=rows.filter(r=>{const x=parseReportDate(dateValue(r));return Number.isFinite(x)&&x>=parseReportDate(from)});
+  if(to)rows=rows.filter(r=>{const x=parseReportDate(dateValue(r));return Number.isFinite(x)&&x<=parseReportDate(to)+86399999});
+  if(query)rows=rows.filter(r=>Object.entries(r).some(([k,v])=>!ADMIN_TECH_KEYS.has(k)&&String(v??"").toLowerCase().includes(query)));
+  if(reportSort.key){const k=reportSort.key,dir=reportSort.dir;rows.sort((a,b)=>String(a[k]??"").localeCompare(String(b[k]??""),undefined,{numeric:true,sensitivity:"base"})*dir)}
+  return {table,unit,rows};
  }
  let offset=0,all=[],total=null,guard=0,hasMore=true;
  while(hasMore&&guard++<200){
@@ -270,6 +286,9 @@ function bindOwnerRecordViewer(d){
  });
  if(unitSelect)unitSelect.onchange=()=>{selectedRecordUnit=unitSelect.value;loadOwnerRecords(d)};
  if(tableSelect)tableSelect.onchange=()=>{selectedRecordTable=tableSelect.value;loadOwnerRecords(d)};
+ ["admDateFrom","admDateTo","admRecordSearch"].forEach(id=>$(id)?.addEventListener("change",()=>{recordOffset=0;loadOwnerRecords(d)}));
+ $("admRecordSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){recordOffset=0;loadOwnerRecords(d)}});
+ $("admClearFilters")?.addEventListener("click",()=>{["admDateFrom","admDateTo","admRecordSearch"].forEach(id=>{if($(id))$(id).value=""});reportSort={key:"",dir:1};recordOffset=0;loadOwnerRecords(d)});
  $("admLoadMore").onclick=()=>loadOwnerRecords(d,true);
  const exportClick=kind=>async()=>{try{notice("Preparing report…");const report=await getAllCurrentReportRows(d);exportReportFile(kind,report,d);notice("Report prepared.");}catch(e){notice(msg(e.message),true)}};
  $("admExportCsv").onclick=exportClick("csv");
@@ -320,7 +339,7 @@ function renderDetail(d){
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Active Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Active</button></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
-    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
+    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div class="adm-report-filters"><label>From Date<input type="date" id="admDateFrom"></label><label>To Date<input type="date" id="admDateTo"></label><label class="adm-report-search">Search records<input type="search" id="admRecordSearch" placeholder="Farmer code, name, mobile…"></label><button type="button" id="admClearFilters" class="view-btn">Clear Filters</button></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d);
