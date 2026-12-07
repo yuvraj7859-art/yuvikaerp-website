@@ -61,8 +61,14 @@ async function dashboard(){
 function renderOwners(){
  let q=$("search").value.toLowerCase(),f=$("filter").value,rows=owners.filter(o=>[o.customer_id,o.dairy_name,o.owner_name,o.mobile,o.email,o.plan].join(" ").toLowerCase().includes(q)&&(f==="ALL"||o.status===f));
  $("count").textContent=`${rows.length} ${t("of")} ${owners.length} ${t("owners")}`;
- $("ownerRows").innerHTML=rows.length?rows.map(o=>`<tr><td class="id">${esc(o.customer_id)}</td><td><span class="dairy">${esc(o.dairy_name)}</span><span class="sub">${esc(o.owner_name)}</span></td><td>${esc(o.mobile||"—")}</td><td>${esc(o.email||t("notLinked"))}</td><td><span class="plan">${esc(o.plan)}</span></td><td><span class="pill">${esc(statusText(o.status))}</span></td><td>${date(o.created_at)}</td><td><button class="view-btn" data-id="${esc(o.customer_id)}">${t("view")}</button></td></tr>`).join(""):`<tr><td colspan="8">${t("noMatches")}</td></tr>`;
- $("ownerRows").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>loadDetail(b.dataset.id))
+ $("ownerRows").innerHTML=rows.length?rows.map(o=>`<tr class="owner-click-row" data-owner-id="${esc(o.customer_id)}" tabindex="0" role="button" aria-label="Open ${esc(o.dairy_name)} owner details"><td class="id">${esc(o.customer_id)}</td><td><span class="dairy">${esc(o.dairy_name)}</span><span class="sub">${esc(o.owner_name)}</span></td><td>${esc(o.mobile||"—")}</td><td>${esc(o.email||t("notLinked"))}</td><td><span class="plan">${esc(o.plan)}</span></td><td><span class="pill">${esc(statusText(o.status))}</span></td><td>${date(o.created_at)}</td><td><button class="view-btn" data-id="${esc(o.customer_id)}">${t("view")}</button></td></tr>`).join(""):`<tr><td colspan="8">${t("noMatches")}</td></tr>`;
+ // Open the complete Owner 360° page when any part of the row is clicked.
+ $("ownerRows").querySelectorAll(".owner-click-row").forEach(row=>{
+  const open=()=>loadDetail(row.dataset.ownerId);
+  row.addEventListener("click",e=>{if(e.target.closest("button,a,input,select"))return;open()});
+  row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
+ });
+ $("ownerRows").querySelectorAll("[data-id]").forEach(b=>b.onclick=e=>{e.stopPropagation();loadDetail(b.dataset.id)})
 }
 function statusText(s){if(s==="ACTIVE")return t("active");if(s==="INACTIVE"||s==="REVOKED")return t("inactive");return s||"—"}
 async function loadDetail(id){
@@ -165,7 +171,12 @@ const admStyle=document.createElement("style");admStyle.textContent=`
 .adm-unit-node{margin-top:7px}.adm-unit-btn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:transparent;color:inherit;cursor:pointer}.adm-unit-btn small{opacity:.65}.adm-unit-btn em{margin-left:auto;font-size:11px;opacity:.7;font-style:normal}.adm-unit-btn.selected,.adm-unit-btn:hover{border-color:#4b78e8;background:rgba(65,110,230,.12)}
 .adm-all-btn,.adm-controls select{padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:var(--input,#fff);color:inherit;margin:8px 5px 4px 0}.adm-controls{display:flex;gap:8px;flex-wrap:wrap}.adm-controls select{min-width:150px}.adm-meta{font-size:12px;opacity:.7;margin:8px 0}.adm-data table{min-width:620px}.adm-record-viewer .sub{opacity:.7;font-size:13px}
 @media(max-width:900px){.adm-viewer-grid{grid-template-columns:1fr}.adm-tree{max-height:300px;overflow:auto}}
+.owner-click-row{cursor:pointer;transition:background .15s ease}
+.owner-click-row:hover{background:rgba(76,125,220,.13)}
+.owner-click-row:focus{outline:2px solid #4b78e8;outline-offset:-2px}
+.owner-click-row .dairy{cursor:pointer}
 `;
+
 document.head.appendChild(admStyle);
 
 setTheme(theme);
