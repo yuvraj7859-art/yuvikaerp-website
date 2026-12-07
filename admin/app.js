@@ -19,7 +19,17 @@ function applyLanguage(){
  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));
  $("languageSelect").value=lang;$("languageSelectApp").value=lang;updateThemeButtons();
  if(owners.length)renderOwners();
+ renderWorkflowGuide();
  if(window.currentOwnerData)renderDetail(window.currentOwnerData);
+}
+function renderWorkflowGuide(){
+ const copy={
+  en:["Find an Owner","Search by Dairy, Owner name, mobile or Customer ID.","Open the Dairy","Select View to open the complete Owner account.","Choose a Center or Module","Use the Center Network and Business Modules to inspect records."],
+  hi:["ओनर खोजें","डेयरी, ओनर का नाम, मोबाइल या कस्टमर आईडी से खोजें।","डेयरी खोलें","पूरे ओनर अकाउंट को देखने के लिए देखें चुनें।","सेंटर या मॉड्यूल चुनें","रिकॉर्ड देखने के लिए सेंटर नेटवर्क और बिजनेस मॉड्यूल चुनें।"],
+  mr:["ओनर शोधा","डेअरी, ओनरचे नाव, मोबाईल किंवा कस्टमर आयडीने शोधा.","डेअरी उघडा","ओनरचे संपूर्ण अकाउंट पाहण्यासाठी पाहा निवडा.","केंद्र किंवा मॉड्यूल निवडा","रेकॉर्ड पाहण्यासाठी केंद्र नेटवर्क आणि बिझनेस मॉड्यूल निवडा."]
+ };
+ const c=copy[lang]||copy.en,el=$("workflowGuide");
+ if(el)el.innerHTML=c.reduce((html,_,i)=>i%3===0?html+`<article><span>${Math.floor(i/3)+1}</span><div><b>${esc(c[i])}</b><small>${esc(c[i+1])}</small></div></article>`:html,"");
 }
 function updateThemeButtons(){
  const label=theme==="dark"?t("lightMode"):t("darkMode");
@@ -64,6 +74,10 @@ async function loadDetail(id){
 function unitTreeHtml(units,parent=null,depth=0){
  const children=units.filter(x=>(x.parent_unit_uid||null)===parent);
  return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><button class="adm-unit-btn" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${unitTreeHtml(units,x.unit_uid,depth+1)}</div>`).join("");
+}
+function moduleLabel(name){
+ const known={farmers:"Farmers",milk_collection:"Milk Collection",farmer_advance:"Farmer Advance",farmer_deduction:"Farmer Deduction",rate_chart_history:"Rate Chart History",milk_sale:"Milk Sale",cattle_feed:"Cattle Feed",center_claims:"Center Claims",center_operators:"Center Operators"};
+ return known[name]||String(name||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
 function recordCell(v){
  if(v===null||v===undefined)return "—";
@@ -122,16 +136,19 @@ function renderDetail(d){
  const historicalUnits=[...new Set(rs.map(x=>x.unit_uid).filter(x=>x&&!knownUnitIds.has(x)))].map(uid=>({unit_uid:uid,parent_unit_uid:null,unit_type:"HISTORICAL",unit_name:"Historical / Deleted Center",unit_code:"",is_main_unit:false,is_active:false}));
  const allUnits=[...u,...historicalUnits];
  const unitHtml=u.map(x=>`<div class="unit"><b>${esc(x.unit_name)} · ${esc(x.unit_type)} · ${statusText(x.is_active?"ACTIVE":"INACTIVE")}</b><small>${esc(x.unit_uid)}</small></div>`).join("")||"—";
- const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(r.table_name)}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
+ const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
+ const moduleTotals=[...new Set(rs.map(r=>r.table_name).filter(Boolean))].map(name=>({name,total:rs.filter(r=>r.table_name===name).reduce((n,r)=>n+Number(r.total||0),0),active:rs.filter(r=>r.table_name===name&&r.record_status==="ACTIVE").reduce((n,r)=>n+Number(r.total||0),0)})).sort((a,b)=>a.name.localeCompare(b.name));
+ const moduleCards=moduleTotals.map(m=>`<button class="adm-module-card" data-module-table="${esc(m.name)}"><span>${esc(moduleLabel(m.name))}</span><b>${m.total.toLocaleString()}</b><small>${m.active.toLocaleString()} active</small></button>`).join("");
  $("detailContent").innerHTML=`
  <div class="detail-grid"><article class="card"><div class="owner-head"><div><h2>${esc(c.dairy_name)}</h2><p>${esc(c.owner_name)} · ${esc(c.customer_id)}</p></div><span class="pill">${esc(statusText(c.status))}</span></div><div class="info">
  <div><small>${t("mobile")}</small><b>${esc(c.mobile)}</b></div><div><small>${t("email")}</small><b>${esc(c.email||t("notLinked"))}</b></div><div><small>${t("plan")}</small><b>${esc(c.plan)}</b></div><div><small>${t("created")}</small><b>${date(c.created_at)}</b></div><div><small>User UID</small><b>${esc(a.user_uid)}</b></div><div><small>Role / Account</small><b>${esc(a.role)} / ${esc(statusText(a.status))}</b></div></div></article>
  <article class="card"><h3>${t("accountSnapshot")}</h3><div class="mini"><div><b>${active}</b><span>${t("activeCenters")}</span></div><div><b>${d.total_master_records||0}</b><span>${t("masterRecords")}</span></div><div><b>${ps.length}</b><span>${t("payments")}</span></div></div><div class="info"><div><small>${t("licenseStatus")}</small><b>${esc(statusText(lic?.status)||"—")}</b></div><div><small>${t("expiry")}</small><b>${date(lic?.expiry_date)}</b></div></div></article></div>
- <article class="card"><h3>${t("businessUnits")} (${u.length})</h3>${unitHtml}</article>
+ <article class="card adm-network-card"><div class="adm-section-heading"><div><h3>${t("businessUnits")} (${u.length})</h3><p>Open a center to view its records below.</p></div><span class="adm-count-chip">${active} active</span></div><div class="adm-network-tree">${unitTreeHtml(allUnits,null)||unitHtml||"—"}</div></article>
  <article class="card"><h3>${t("licenseHistory")}</h3><div class="table-wrap"><table><thead><tr><th>${t("type")}</th><th>${t("status")}</th><th>${t("start")}</th><th>${t("expiry")}</th><th>${t("remainingDays")}</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(x.license_type)}</td><td>${esc(statusText(x.status))}</td><td>${date(x.start_date)}</td><td>${date(x.expiry_date)}</td><td>${esc(x.remaining_days)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noLicenses")}</td></tr>`}</tbody></table></div></article>
  <article class="card"><h3>${t("deviceInstallations")} (${ds.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("status")}</th><th>${t("version")}</th><th>${t("deviceId")}</th><th>${t("installed")}</th><th>${t("lastSeen")}</th></tr></thead><tbody>${ds.map(x=>`<tr><td>${esc(statusText(x.status))}</td><td>${esc(x.app_version||t("notReported"))}</td><td>${esc(x.device_id||t("notReported"))}</td><td>${date(x.installed_at)}</td><td>${date(x.last_seen_at)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noInstallations")}</td></tr>`}</tbody></table></div></article>
  <article class="card"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
- <article class="card"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
+ <article class="card adm-modules-card"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
+  <article class="card"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
   <article class="card adm-record-viewer"><h3>Center-wise Business Data · Read Only</h3>
    <p class="sub">Select any Main Dairy, Chilling Center, Collection Center or Sub-Center to inspect its synced records.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><b>Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Centers</button>${unitTreeHtml(allUnits,null)||`<p>No parent-linked center tree. Unmapped/historical centers remain visible in summary above.</p>`}</div>

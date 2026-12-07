@@ -113,3 +113,38 @@ header .head-actions #refresh{
   header{height:auto;min-height:88px;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
   header .head-actions{width:100%;justify-content:flex-end;flex-wrap:wrap;min-width:0}
 }
+
+
+/* Owner 360 control-center improvements */
+.adm-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.adm-section-heading h3{margin:0 0 4px}
+.adm-section-heading p{margin:0;color:var(--muted);font-size:11px}
+.adm-count-chip{flex:0 0 auto;border-radius:20px;padding:6px 10px;background:#edf3ff;color:#3e64bd;font-size:10px;font-weight:800}
+.adm-network-tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.adm-network-tree .adm-unit-node{margin:0!important}
+.adm-network-tree .adm-unit-node .adm-unit-node{margin:7px 0 0 14px!important}
+.adm-network-tree .adm-unit-btn{min-height:43px;background:#fbfcff}
+.adm-module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.adm-module-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-height:90px;padding:13px;border:1px solid var(--line);border-radius:10px;background:#fbfcff;color:var(--ink);transition:border-color .15s,transform .15s,background .15s}
+.adm-module-card:hover,.adm-module-card.selected{border-color:#6d8fe9;background:#f0f4ff;transform:translateY(-1px)}
+.adm-module-card span{font-size:11px;font-weight:700}
+.adm-module-card b{font:800 22px Manrope;color:#315fcf}
+.adm-module-card small{font-size:10px;color:var(--muted)}
+.adm-record-viewer .adm-tree{background:#fbfcff}
+html[data-theme="dark"] .adm-count-chip{background:#20375b;color:#b9ccff}
+html[data-theme="dark"] .adm-network-tree .adm-unit-btn,html[data-theme="dark"] .adm-module-card{background:#111e31;color:#e5edf9;border-color:#344966}
+html[data-theme="dark"] .adm-module-card:hover,html[data-theme="dark"] .adm-module-card.selected{background:#203653;border-color:#6688dc}
+html[data-theme="dark"] .adm-module-card b{color:#a9c2ff}
+html[data-theme="dark"] .adm-record-viewer .adm-tree{background:#111e31}
+@media(max-width:740px){.adm-section-heading{align-items:flex-start}.adm-network-tree{grid-template-columns:1fr}.adm-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Simple three-step Owner workflow guide */
+.workflow-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.workflow-guide article{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.workflow-guide article>span{display:grid;place-items:center;flex:0 0 26px;height:26px;border-radius:50%;background:#eaf0ff;color:#315fcf;font-size:11px;font-weight:800}
+.workflow-guide b,.workflow-guide small{display:block}
+.workflow-guide b{font-size:11px;margin:1px 0 4px}
+.workflow-guide small{font-size:10px;line-height:1.45;color:var(--muted)}
+html[data-theme="dark"] .workflow-guide article{background:#142136;border-color:#2a3b55}
+html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b9ccff}
+@media(max-width:900px){.workflow-guide{grid-template-columns:1fr}}
