@@ -95,6 +95,22 @@ function humanColumn(key){
  const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",farmer_display_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center",unit_name:"Center",collection_date:"Date",sale_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On"};
  return labels[key]||String(key||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
+
+const ADMIN_TECH_KEYS=new Set([
+ "id","customer_id","table_name","record_uid","master_key","payload_json",
+ "record_data","data","payload","record_json","record","created_at",
+ "updated_at","sync_status","sync_error","deleted_at"
+]);
+const ADMIN_COLUMN_PRESETS={
+ farmers:["code","farmer_display_name","mobile","milk_type","address","unit_uid","status","bank","balance"],
+ milk_collection:["date","collection_date","shift","farmer_code","code","farmer_name","name","milk_type","liter","liters","fat","snf","clr","rate","amount","unit_uid","status"],
+ farmer_advance:["date","created_at","farmer_code","code","farmer_name","name","advance_amount","amount","payment_mode","remark","unit_uid","status"],
+ farmer_deduction:["date","created_at","farmer_code","code","farmer_name","name","deduction_amount","amount","remark","unit_uid","status"],
+ rate_chart_history:["milk_type","animal_type","shift","min_fat","max_fat","min_snf","max_snf","rate","cow_rate","buffalo_rate","effective_date","valid_from","valid_to","unit_uid"],
+ milk_sale:["date","sale_date","shift","customer_name","party_name","milk_type","liter","quantity","rate","amount","payment_mode","status","unit_uid"],
+ cattle_feed:["date","farmer_code","code","farmer_name","name","item_name","feed_name","quantity","rate","amount","balance","unit_uid","status"]
+};
+
 const ADMIN_NAME_KEYS=["farmer_name","name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"];
 function unwrapBusinessRecord(row){
  let payload={};
