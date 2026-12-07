@@ -1,0 +1,5 @@
+// Browser-safe public configuration only. NEVER put service_role here.
+window.YUVIKA_ADMIN_CONFIG={
+ SUPABASE_URL:"https://hevplfktlethabicvjqq.supabase.co",
+ SUPABASE_ANON_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhldnBsZmt0bGV0aGFiaWN2anFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Mjg1MjksImV4cCI6MjEwNTQwNDUyOX0.vlvzXD0HybBiNywXR5MjkWUkqhLMxH7O7HZ1sb3MxkI"
+};
