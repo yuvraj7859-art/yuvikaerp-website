@@ -86,9 +86,40 @@ function moduleLabel(name){
  return known[name]||String(name||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
 function recordCell(v){
- if(v===null||v===undefined)return "—";
+ if(v===null||v===undefined||v==="")return "—";
+ if(typeof v==="boolean")return v?"Yes":"No";
  if(typeof v==="object")return esc(JSON.stringify(v));
  return esc(v);
+}
+function humanColumn(key){
+ const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center ID",unit_name:"Center",collection_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On"};
+ return labels[key]||String(key||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+}
+const ADMIN_COLUMN_PRESETS={
+ farmers:["code","farmer_code","name","farmer_name","mobile","milk_type","address","unit_uid","status","is_active"],
+ milk_collection:["collection_date","date","shift","farmer_code","code","farmer_name","name","milk_type","liter","liters","fat","snf","clr","rate","amount","unit_uid"],
+ farmer_advance:["date","created_at","farmer_code","code","farmer_name","name","advance_amount","amount","payment_mode","remark","unit_uid","status"],
+ farmer_deduction:["date","created_at","farmer_code","code","farmer_name","name","deduction_amount","amount","remark","unit_uid","status"],
+ rate_chart_history:["milk_type","animal_type","shift","min_fat","max_fat","min_snf","max_snf","rate","cow_rate","buffalo_rate","effective_date","valid_from","valid_to","unit_uid"],
+ milk_sale:["date","sale_date","shift","customer_name","party_name","milk_type","liter","quantity","rate","amount","payment_mode","status","unit_uid"],
+ cattle_feed:["date","farmer_code","code","farmer_name","name","item_name","feed_name","quantity","rate","amount","balance","unit_uid","status"]
+};
+const ADMIN_TECH_KEYS=new Set(["id","customer_id","table_name","record_uid","master_key","payload_json","record_data","data","payload","record_json","record","created_at","updated_at","sync_status","sync_error","deleted_at"]);
+function unwrapBusinessRecord(row){
+ let payload={};
+ for(const k of ["payload_json","record_data","data","payload","record_json","record"]){
+  const value=row?.[k];
+  if(value&&typeof value==="object"&&!Array.isArray(value)){payload=value;break}
+  if(typeof value==="string"){try{const parsed=JSON.parse(value);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){payload=parsed;break}}catch{}}
+ }
+ return {...row,...payload};
+}
+function getAdminColumns(table,rows){
+ const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!ADMIN_TECH_KEYS.has(k)&&!k.startsWith("_"));
+ const preset=ADMIN_COLUMN_PRESETS[table]||[];
+ const ordered=preset.filter(k=>keys.includes(k));
+ const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k));
+ return [...ordered,...rest].slice(0,12);
 }
 async function loadOwnerRecords(d,append=false){
  const table=$("admRecordTable")?.value||selectedRecordTable;
@@ -96,31 +127,75 @@ async function loadOwnerRecords(d,append=false){
  if(!table)return;
  selectedRecordTable=table;selectedRecordUnit=unit;
  const target=$("admRecordsBody");if(!target)return;
- if(!append){recordOffset=0;target.innerHTML=`<tr><td colspan="8">${t("loading")}</td></tr>`}
+ if(!append){recordOffset=0;target.innerHTML=`<tr><td colspan="12">${t("loading")}</td></tr>`}
  try{
   const result=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset:recordOffset,limit:50});
   const rows=result.rows||[];
-  const businessRows=rows.map(row=>{
-   let payload=row;
-   for(const k of ["record_data","data","payload","record_json","record"]){
-    if(row[k]&&typeof row[k]==="object"){payload={...row,...row[k]};break}
-    if(typeof row[k]==="string"){try{payload={...row,...JSON.parse(row[k])};break}catch{}}
-   }
-   return payload;
-  });
-  const hidden=new Set(["id","customer_id","table_name","record_data","data","payload","record_json","record","created_at","updated_at"]);
-  const keys=[...new Set(businessRows.flatMap(r=>Object.keys(r).filter(k=>!hidden.has(k))))].slice(0,8);
-  const cols=keys.length?keys:["unit_uid","record_status","updated_at"];
-  const html=businessRows.map(row=>`<tr>${cols.map(k=>`<td>${recordCell(row[k])}</td>`).join("")}</tr>`).join("");
+  const businessRows=rows.map(unwrapBusinessRecord);
+  const cols=getAdminColumns(table,businessRows);
+  const centerName=(uid)=>{const unitRecord=(d.business_units||[]).find(x=>x.unit_uid===uid);return unitRecord?.unit_name||uid||"—"};
+  const preferredCenter=cols.includes("unit_uid");
+  const displayCols=preferredCenter?cols.map(k=>k):cols;
+  const html=businessRows.map(row=>`<tr>${displayCols.map(k=>`<td>${k==="unit_uid"?recordCell(centerName(row[k])):recordCell(row[k])}</td>`).join("")}</tr>`).join("");
   if(!append){
-   $("admRecordsHead").innerHTML=cols.map(k=>`<th>${esc(k.replaceAll("_"," "))}</th>`).join("");
-   target.innerHTML=html||`<tr><td colspan="${cols.length}">No active records found for this Center and module.</td></tr>`;
+   $("admRecordsHead").innerHTML=displayCols.map(k=>`<th>${esc(humanColumn(k))}</th>`).join("");
+   target.innerHTML=html||`<tr><td colspan="${Math.max(cols.length,1)}">No active records found for this Center and module.</td></tr>`;
   }else target.insertAdjacentHTML("beforeend",html);
   recordOffset+=rows.length;
-  $("admRecordsMeta").textContent=`${Math.min(recordOffset,result.total)} / ${result.total} records`;
+  $("admRecordsMeta").textContent=`${Math.min(recordOffset,result.total)} of ${result.total} records`;
   $("admLoadMore").classList.toggle("hidden",!result.has_more);
- }catch(e){target.innerHTML=`<tr><td colspan="8">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
+ }catch(e){target.innerHTML=`<tr><td colspan="12">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
 }
+
+async function getAllCurrentReportRows(d){
+ const table=$("admRecordTable")?.value||selectedRecordTable;
+ const unit=$("admRecordUnit")?.value||selectedRecordUnit;
+ if(!table)throw new Error("Please select a module first.");
+ let offset=0, all=[], total=null, guard=0;
+ while(guard++<200){
+  const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
+  const rows=(res.rows||[]).map(unwrapBusinessRecord);
+  all.push(...rows);
+  total=Number(res.total??all.length);
+  if(!res.has_more||!rows.length||all.length>=total)break;
+  offset+=rows.length;
+ }
+ if(total!==null&&all.length<total)notice(`Export contains ${all.length} of ${total} records. Some records may require another export due to server pagination.`,true);
+ return {table,unit,rows:all};
+}
+function exportCell(v){
+ if(v===null||v===undefined)return "";
+ if(typeof v==="object")return JSON.stringify(v);
+ return String(v);
+}
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function exportReportFile(kind,report,d){
+ const cols=getAdminColumns(report.table,report.rows);
+ if(!cols.length){notice("No exportable columns found.",true);return}
+ const units=d.business_units||[];
+ const centerName=uid=>units.find(x=>x.unit_uid===uid)?.unit_name||uid||"";
+ const values=row=>cols.map(k=>k==="unit_uid"?centerName(row[k]):exportCell(row[k]));
+ const matrix=[cols.map(humanColumn),...report.rows.map(values)];
+ const safe=(d.customer?.dairy_name||d.customer?.customer_id||"YUVIKA").replace(/[^\w-]+/g,"_");
+ const stamp=new Date().toISOString().slice(0,10);
+ const title=`${d.customer?.dairy_name||"Owner"} - ${humanColumn(report.table)}`;
+ if(kind==="csv"){
+  const csv=matrix.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  downloadBlob(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}),`${safe}_${report.table}_${stamp}.csv`);
+ }else if(kind==="excel"){
+  const html=`<html><head><meta charset="utf-8"></head><body><h2>${title}</h2><table border="1"><thead><tr>${matrix[0].map(v=>`<th>${esc(v)}</th>`).join("")}</tr></thead><tbody>${matrix.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></body></html>`;
+  downloadBlob(new Blob(["\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"}),`${safe}_${report.table}_${stamp}.xls`);
+ }else{
+  const printWin=window.open("","_blank");
+  if(!printWin){notice("Please allow pop-ups to create the PDF.",true);return}
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:12px Arial,sans-serif;color:#111;padding:20px}h2{margin:0 0 6px}p{margin:0 0 16px;color:#555}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #999;padding:6px;text-align:left;overflow-wrap:anywhere}th{background:#e8edf5}thead{display:table-header-group}tr{page-break-inside:avoid}@page{size:A4 landscape;margin:12mm}</style></head><body><h2>${esc(title)}</h2><p>${esc(d.customer?.customer_id||"")} · ${report.rows.length} records · ${new Date().toLocaleString()}</p><table><thead><tr>${matrix[0].map(v=>`<th>${esc(v)}</th>`).join("")}</tr></thead><tbody>${matrix.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();</script></body></html>`;
+  printWin.document.open();printWin.document.write(html);printWin.document.close();
+ }
+}
+
 function bindOwnerRecordViewer(d){
  const unitSelect=$("admRecordUnit"),tableSelect=$("admRecordTable");
  document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
@@ -132,6 +207,10 @@ function bindOwnerRecordViewer(d){
  if(unitSelect)unitSelect.onchange=()=>{selectedRecordUnit=unitSelect.value;loadOwnerRecords(d)};
  if(tableSelect)tableSelect.onchange=()=>{selectedRecordTable=tableSelect.value;loadOwnerRecords(d)};
  $("admLoadMore").onclick=()=>loadOwnerRecords(d,true);
+ const exportClick=kind=>async()=>{try{notice("Preparing report…");const report=await getAllCurrentReportRows(d);exportReportFile(kind,report,d);notice("Report prepared.");}catch(e){notice(msg(e.message),true)}};
+ $("admExportCsv").onclick=exportClick("csv");
+ $("admExportExcel").onclick=exportClick("excel");
+ $("admExportPdf").onclick=exportClick("pdf");
  $("admAllCenters").onclick=()=>{selectedRecordUnit="ALL";unitSelect.value="ALL";document.querySelectorAll(".adm-unit-btn").forEach(x=>x.classList.remove("selected"));loadOwnerRecords(d)};
  loadOwnerRecords(d);
 }
@@ -165,7 +244,7 @@ function renderDetail(d){
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><b>Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Centers</button>${unitTreeHtml(allUnits,null)||`<p>No parent-linked center tree. Unmapped/historical centers remain visible in summary above.</p>`}</div>
-    <div class="adm-data"><div class="adm-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${allUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}${x.is_active?"":" · Historical"}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
+    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${allUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}${x.is_active?"":" · Historical"}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d);

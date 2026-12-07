@@ -148,3 +148,17 @@ html[data-theme="dark"] .adm-record-viewer .adm-tree{background:#111e31}
 html[data-theme="dark"] .workflow-guide article{background:#142136;border-color:#2a3b55}
 html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b9ccff}
 @media(max-width:900px){.workflow-guide{grid-template-columns:1fr}}
+
+/* Admin-friendly business report tables */
+.adm-record-viewer .table-wrap{overflow:auto;max-width:100%}
+.adm-record-viewer table{width:100%;min-width:760px;table-layout:auto;border-collapse:collapse}
+.adm-record-viewer th{white-space:nowrap;position:sticky;top:0;z-index:1}
+.adm-record-viewer td{white-space:normal;overflow-wrap:anywhere;word-break:normal;max-width:240px;vertical-align:top;line-height:1.45}
+.adm-record-viewer tbody tr:hover{background:rgba(80,130,220,.08)}
+.adm-record-viewer td:first-child{font-weight:600}
+
+.adm-export-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.adm-export-actions{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}
+.adm-export-actions .view-btn{white-space:nowrap;padding:9px 12px;font-size:12px}
+@media(max-width:720px){.adm-export-actions{width:100%;margin-left:0}.adm-export-actions .view-btn{flex:1}}
+@media print{body *{visibility:hidden!important}.adm-record-viewer,.adm-record-viewer *{visibility:visible!important}.adm-record-viewer{position:absolute;left:0;top:0;width:100%;background:white!important;color:black!important}.adm-owner-menu,.adm-controls,.adm-tree,#admLoadMore{display:none!important}}
