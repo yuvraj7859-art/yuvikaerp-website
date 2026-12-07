@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const cfg=window.YUVIKA_ADMIN_CONFIG||{},url=(cfg.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/admin-api",key=cfg.SUPABASE_ANON_KEY||"",sk="yuvika_admin_session_v1",$=id=>document.getElementById(id);
-let session=null,owners=[],licenses=[],installs=[],lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
+let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
 const T={
 en:{darkMode:"🌙 Dark",lightMode:"☀ Light",adminPanel:"Admin Panel",loginSubtitle:"Sign in to manage Owner accounts.",adminId:"Admin ID",password:"Password",signIn:"Sign in →",adminConsole:"ADMIN CONSOLE",dashboard:"Dashboard",secureSession:"Secure admin session",signOut:"↪ Sign out",ownerOverview:"Owner overview",overviewSubtitle:"Monitor registered dairies, licenses and installations.",totalOwners:"Total Owners",registeredAccounts:"Registered accounts",activeOwners:"Active Owners",ownerAccountStatus:"Owner account status",activeLicenses:"Active Licenses",licenseRecords:"License records",activeInstallations:"Active Installations",deviceRecords:"Device records",ownerAccounts:"Owner accounts",selectOwner:"Select an Owner to open account details.",searchPlaceholder:"Search ID, dairy, owner, mobile, email…",allStatuses:"All statuses",active:"Active",inactive:"Inactive",customerId:"Customer ID",dairyOwner:"Dairy / Owner",mobile:"Mobile",email:"Email",plan:"Plan",status:"Status",created:"Created",loading:"Loading…",backOwners:"← Back to Owners",owners:"owners",of:"of",view:"View →",noMatches:"No matching Owner accounts.",updated:"Updated",loginSuccess:"Admin login successful.",signedOut:"Signed out.",notLinked:"Not linked",ownerDetail:"Owner Detail",accountSnapshot:"Account snapshot",activeCenters:"Active centers",masterRecords:"Master records",payments:"Payments",licenseStatus:"License status",expiry:"Expiry",businessUnits:"Business Units / Centers",licenseHistory:"License History",type:"Type",start:"Start",remainingDays:"Remaining days",deviceInstallations:"Device Installations",version:"Version",deviceId:"Device ID",installed:"Installed",lastSeen:"Last seen",notReported:"Not reported",noInstallations:"No installation records.",noLicenses:"No license records.",noPayments:"No payment records.",amount:"Amount",paymentStatus:"Payment status",method:"Method",transaction:"Transaction ID",recordSummary:"Server Record Summary",truncated:"TRUNCATED",module:"Module",center:"Center",recordStatus:"Record status",count:"Count",lastUpdated:"Last updated",historicalCenter:"Historical / Deleted Center",unassigned:"Unassigned",noRecords:"No master records found.",totalReported:"Total records reported",summaryGrouped:"Summary counts are grouped by module, status and unit.",invalidCredentials:"Admin ID or password is incorrect.",rateLimited:"Too many failed attempts. Try again after 15 minutes.",sessionExpired:"Admin session expired or invalid. Please sign in again.",adminInactive:"Admin account is inactive.",passwordChange:"Password change is required before continuing.",configMissing:"Supabase legacy anon key is missing in config.js.",unknownError:"Unexpected error. Please try again.",loginWait:"Signing in…"},
 hi:{darkMode:"🌙 डार्क",lightMode:"☀ लाइट",adminPanel:"एडमिन पैनल",loginSubtitle:"ओनर अकाउंट प्रबंधित करने के लिए लॉगिन करें।",adminId:"एडमिन आईडी",password:"पासवर्ड",signIn:"लॉगिन करें →",adminConsole:"एडमिन कंसोल",dashboard:"डैशबोर्ड",secureSession:"सुरक्षित एडमिन सेशन",signOut:"↪ लॉगआउट",ownerOverview:"ओनर का अवलोकन",overviewSubtitle:"रजिस्टर्ड डेयरी, लाइसेंस और डिवाइस देखें।",totalOwners:"कुल ओनर",registeredAccounts:"रजिस्टर्ड अकाउंट",activeOwners:"सक्रिय ओनर",ownerAccountStatus:"ओनर अकाउंट की स्थिति",activeLicenses:"सक्रिय लाइसेंस",licenseRecords:"लाइसेंस रिकॉर्ड",activeInstallations:"सक्रिय इंस्टॉलेशन",deviceRecords:"डिवाइस रिकॉर्ड",ownerAccounts:"ओनर अकाउंट",selectOwner:"अकाउंट की जानकारी देखने के लिए ओनर चुनें।",searchPlaceholder:"आईडी, डेयरी, ओनर, मोबाइल या ईमेल खोजें…",allStatuses:"सभी स्थितियाँ",active:"सक्रिय",inactive:"निष्क्रिय",customerId:"कस्टमर आईडी",dairyOwner:"डेयरी / ओनर",mobile:"मोबाइल",email:"ईमेल",plan:"प्लान",status:"स्थिति",created:"बनाने की तारीख",loading:"लोड हो रहा है…",backOwners:"← ओनर सूची पर जाएँ",owners:"ओनर",of:"में से",view:"देखें →",noMatches:"कोई ओनर अकाउंट नहीं मिला।",updated:"अपडेट",loginSuccess:"एडमिन लॉगिन सफल हुआ।",signedOut:"लॉगआउट हो गया।",notLinked:"लिंक नहीं है",ownerDetail:"ओनर विवरण",accountSnapshot:"अकाउंट सारांश",activeCenters:"सक्रिय सेंटर",masterRecords:"कुल मास्टर रिकॉर्ड",payments:"पेमेंट",licenseStatus:"लाइसेंस स्थिति",expiry:"समाप्ति",businessUnits:"बिजनेस यूनिट / सेंटर",licenseHistory:"लाइसेंस इतिहास",type:"प्रकार",start:"शुरुआत",remainingDays:"बाकी दिन",deviceInstallations:"डिवाइस इंस्टॉलेशन",version:"वर्जन",deviceId:"डिवाइस आईडी",installed:"इंस्टॉल तारीख",lastSeen:"आखिरी बार देखा",notReported:"जानकारी उपलब्ध नहीं",noInstallations:"कोई इंस्टॉलेशन रिकॉर्ड नहीं।",noLicenses:"कोई लाइसेंस रिकॉर्ड नहीं।",noPayments:"कोई पेमेंट रिकॉर्ड नहीं।",amount:"राशि",paymentStatus:"पेमेंट स्थिति",method:"तरीका",transaction:"ट्रांजैक्शन आईडी",recordSummary:"सर्वर रिकॉर्ड सारांश",truncated:"अधूरा डेटा",module:"मॉड्यूल",center:"सेंटर",recordStatus:"रिकॉर्ड स्थिति",count:"संख्या",lastUpdated:"आखिरी अपडेट",historicalCenter:"पुराना / हटाया गया सेंटर",unassigned:"असाइन नहीं",noRecords:"कोई मास्टर रिकॉर्ड नहीं मिला।",totalReported:"कुल रिकॉर्ड",summaryGrouped:"सारांश मॉड्यूल, स्थिति और यूनिट के अनुसार है।",invalidCredentials:"एडमिन आईडी या पासवर्ड गलत है।",rateLimited:"कई गलत प्रयास हुए। 15 मिनट बाद कोशिश करें।",sessionExpired:"एडमिन सेशन समाप्त या अमान्य है। फिर लॉगिन करें।",adminInactive:"एडमिन अकाउंट निष्क्रिय है।",passwordChange:"आगे बढ़ने से पहले पासवर्ड बदलना जरूरी है।",configMissing:"config.js में Supabase Legacy anon key नहीं मिली।",unknownError:"अनपेक्षित त्रुटि। दोबारा कोशिश करें।",loginWait:"लॉगिन हो रहा है…"},
@@ -60,8 +60,67 @@ async function loadDetail(id){
  try{window.currentOwnerData=await api("owner_detail",{customer_id:id});renderDetail(window.currentOwnerData)}
  catch(e){$("detailContent").textContent=msg(e.message);notice(msg(e.message),true)}
 }
+
+function unitTreeHtml(units,parent=null,depth=0){
+ const children=units.filter(x=>(x.parent_unit_uid||null)===parent);
+ return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><button class="adm-unit-btn" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${unitTreeHtml(units,x.unit_uid,depth+1)}</div>`).join("");
+}
+function recordCell(v){
+ if(v===null||v===undefined)return "—";
+ if(typeof v==="object")return esc(JSON.stringify(v));
+ return esc(v);
+}
+async function loadOwnerRecords(d,append=false){
+ const table=$("admRecordTable")?.value||selectedRecordTable;
+ const unit=$("admRecordUnit")?.value||selectedRecordUnit;
+ if(!table)return;
+ selectedRecordTable=table;selectedRecordUnit=unit;
+ const target=$("admRecordsBody");if(!target)return;
+ if(!append){recordOffset=0;target.innerHTML=`<tr><td colspan="8">${t("loading")}</td></tr>`}
+ try{
+  const result=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset:recordOffset,limit:50});
+  const rows=result.rows||[];
+  const businessRows=rows.map(row=>{
+   let payload=row;
+   for(const k of ["record_data","data","payload","record_json","record"]){
+    if(row[k]&&typeof row[k]==="object"){payload={...row,...row[k]};break}
+    if(typeof row[k]==="string"){try{payload={...row,...JSON.parse(row[k])};break}catch{}}
+   }
+   return payload;
+  });
+  const hidden=new Set(["id","customer_id","table_name","record_data","data","payload","record_json","record","created_at","updated_at"]);
+  const keys=[...new Set(businessRows.flatMap(r=>Object.keys(r).filter(k=>!hidden.has(k))))].slice(0,8);
+  const cols=keys.length?keys:["unit_uid","record_status","updated_at"];
+  const html=businessRows.map(row=>`<tr>${cols.map(k=>`<td>${recordCell(row[k])}</td>`).join("")}</tr>`).join("");
+  if(!append){
+   $("admRecordsHead").innerHTML=cols.map(k=>`<th>${esc(k.replaceAll("_"," "))}</th>`).join("");
+   target.innerHTML=html||`<tr><td colspan="${cols.length}">No active records found for this Center and module.</td></tr>`;
+  }else target.insertAdjacentHTML("beforeend",html);
+  recordOffset+=rows.length;
+  $("admRecordsMeta").textContent=`${Math.min(recordOffset,result.total)} / ${result.total} records`;
+  $("admLoadMore").classList.toggle("hidden",!result.has_more);
+ }catch(e){target.innerHTML=`<tr><td colspan="8">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
+}
+function bindOwnerRecordViewer(d){
+ const unitSelect=$("admRecordUnit"),tableSelect=$("admRecordTable");
+ document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
+  selectedRecordUnit=b.dataset.unit;
+  if(unitSelect)unitSelect.value=selectedRecordUnit;
+  document.querySelectorAll(".adm-unit-btn").forEach(x=>x.classList.toggle("selected",x.dataset.unit===selectedRecordUnit));
+  loadOwnerRecords(d);
+ });
+ if(unitSelect)unitSelect.onchange=()=>{selectedRecordUnit=unitSelect.value;loadOwnerRecords(d)};
+ if(tableSelect)tableSelect.onchange=()=>{selectedRecordTable=tableSelect.value;loadOwnerRecords(d)};
+ $("admLoadMore").onclick=()=>loadOwnerRecords(d,true);
+ $("admAllCenters").onclick=()=>{selectedRecordUnit="ALL";unitSelect.value="ALL";document.querySelectorAll(".adm-unit-btn").forEach(x=>x.classList.remove("selected"));loadOwnerRecords(d)};
+ loadOwnerRecords(d);
+}
+
 function renderDetail(d){
  const c=d.customer||{},a=d.owner_account||{},u=d.business_units||[],ls=d.licenses||[],ds=d.installations||[],ps=d.payments||[],rs=d.record_summary||[],active=u.filter(x=>x.is_active).length,lic=ls.find(x=>x.status==="ACTIVE");
+ const knownUnitIds=new Set(u.map(x=>x.unit_uid));
+ const historicalUnits=[...new Set(rs.map(x=>x.unit_uid).filter(x=>x&&!knownUnitIds.has(x)))].map(uid=>({unit_uid:uid,parent_unit_uid:null,unit_type:"HISTORICAL",unit_name:"Historical / Deleted Center",unit_code:"",is_main_unit:false,is_active:false}));
+ const allUnits=[...u,...historicalUnits];
  const unitHtml=u.map(x=>`<div class="unit"><b>${esc(x.unit_name)} · ${esc(x.unit_type)} · ${statusText(x.is_active?"ACTIVE":"INACTIVE")}</b><small>${esc(x.unit_uid)}</small></div>`).join("")||"—";
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(r.table_name)}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
  $("detailContent").innerHTML=`
@@ -72,9 +131,26 @@ function renderDetail(d){
  <article class="card"><h3>${t("licenseHistory")}</h3><div class="table-wrap"><table><thead><tr><th>${t("type")}</th><th>${t("status")}</th><th>${t("start")}</th><th>${t("expiry")}</th><th>${t("remainingDays")}</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(x.license_type)}</td><td>${esc(statusText(x.status))}</td><td>${date(x.start_date)}</td><td>${date(x.expiry_date)}</td><td>${esc(x.remaining_days)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noLicenses")}</td></tr>`}</tbody></table></div></article>
  <article class="card"><h3>${t("deviceInstallations")} (${ds.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("status")}</th><th>${t("version")}</th><th>${t("deviceId")}</th><th>${t("installed")}</th><th>${t("lastSeen")}</th></tr></thead><tbody>${ds.map(x=>`<tr><td>${esc(statusText(x.status))}</td><td>${esc(x.app_version||t("notReported"))}</td><td>${esc(x.device_id||t("notReported"))}</td><td>${date(x.installed_at)}</td><td>${date(x.last_seen_at)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noInstallations")}</td></tr>`}</tbody></table></div></article>
  <article class="card"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
- <article class="card"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>`;
+ <article class="card"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
+  <article class="card adm-record-viewer"><h3>Center-wise Business Data · Read Only</h3>
+   <p class="sub">Select any Main Dairy, Chilling Center, Collection Center or Sub-Center to inspect its synced records.</p>
+   <div class="adm-viewer-grid"><div class="adm-tree"><b>Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Centers</button>${unitTreeHtml(allUnits,null)||`<p>No parent-linked center tree. Unmapped/historical centers remain visible in summary above.</p>`}</div>
+    <div class="adm-data"><div class="adm-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${allUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}${x.is_active?"":" · Historical"}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
+   </div></article>`; 
+  selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
+  bindOwnerRecordViewer(d);
 }
 function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_LIMITED:"rateLimited",SESSION_EXPIRED_OR_INVALID:"sessionExpired",ADMIN_INACTIVE:"adminInactive",PASSWORD_CHANGE_REQUIRED:"passwordChange",CONFIG_MISSING:"configMissing"};return map[e]?t(map[e]):(e||t("unknownError"))}
+
+const admStyle=document.createElement("style");admStyle.textContent=`
+.adm-viewer-grid{display:grid;grid-template-columns:minmax(220px, .8fr) minmax(0,2fr);gap:18px;margin-top:14px}
+.adm-tree,.adm-data{min-width:0;background:var(--card,transparent);border:1px solid var(--border,#dce2ec);border-radius:12px;padding:12px}
+.adm-unit-node{margin-top:7px}.adm-unit-btn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:transparent;color:inherit;cursor:pointer}.adm-unit-btn small{opacity:.65}.adm-unit-btn em{margin-left:auto;font-size:11px;opacity:.7;font-style:normal}.adm-unit-btn.selected,.adm-unit-btn:hover{border-color:#4b78e8;background:rgba(65,110,230,.12)}
+.adm-all-btn,.adm-controls select{padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:var(--input,#fff);color:inherit;margin:8px 5px 4px 0}.adm-controls{display:flex;gap:8px;flex-wrap:wrap}.adm-controls select{min-width:150px}.adm-meta{font-size:12px;opacity:.7;margin:8px 0}.adm-data table{min-width:620px}.adm-record-viewer .sub{opacity:.7;font-size:13px}
+@media(max-width:900px){.adm-viewer-grid{grid-template-columns:1fr}.adm-tree{max-height:300px;overflow:auto}}
+`;
+document.head.appendChild(admStyle);
+
 setTheme(theme);
 applyLanguage();
 try{let s=JSON.parse(sessionStorage.getItem(sk)||"null");if(s?.token&&new Date(s.expiresAt)>new Date()){session=s;appView();dashboard()}else{sessionStorage.removeItem(sk);loginView()}}catch{loginView()}
