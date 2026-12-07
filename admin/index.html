@@ -1,9 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>YUVIKA Admin Panel</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YUVIKA ERP - Admin Panel</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>YUVIKA ERP Admin Panel</h1>
+
+<div id="toast" class="toast"></div>
+
+<section id="login" class="login">
+  <form id="loginForm" class="login-card">
+    <div class="logo">Y</div>
+    <small>YUVIKA ERP</small>
+    <h1>Admin Panel</h1>
+    <p>Sign in to manage Owner accounts.</p>
+
+    <label>Admin ID</label>
+    <input id="adminId" value="YUVIKA_ADMIN" required>
+
+    <label>Password</label>
+    <input id="password" type="password" required>
+
+    <button id="loginBtn" type="submit">Sign in →</button>
+  </form>
+</section>
+
+<div id="app" class="shell hidden">
+  <aside>
+    <div class="brand">
+      <div class="logo sm">Y</div>
+      <div><b>YUVIKA ERP</b><small>ADMIN CONSOLE</small></div>
+    </div>
+    <div class="nav active">▦ &nbsp; Dashboard</div>
+    <div class="side-bottom">
+      <span>● Secure admin session</span>
+      <button id="logout">↪ Sign out</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <small>YUVIKA ERP / ADMIN</small>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="head-actions">
+        <span>● YUVIKA_ADMIN</span>
+        <button id="refresh">↻</button>
+      </div>
+    </header>
+
+    <section id="dashboard" class="view">
+      <div class="intro">
+        <div>
+          <h2>Owner overview</h2>
+          <p>Monitor registered dairies, licenses and installations.</p>
+        </div>
+        <small id="updated"></small>
+      </div>
+
+      <div class="stats">
+        <article><small>Total Owners</small><strong id="total">—</strong><span>Registered accounts</span></article>
+        <article><small>Active Owners</small><strong id="active">—</strong><span>Owner account status</span></article>
+        <article><small>Active Licenses</small><strong id="licenses">—</strong><span>License records</span></article>
+        <article><small>Active Installations</small><strong id="installs">—</strong><span>Device records</span></article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Owner accounts</h2>
+            <p>Select an Owner to open account details.</p>
+          </div>
+          <div class="tools">
+            <input id="search" placeholder="Search ID, dairy, owner, mobile, email…">
+            <select id="filter">
+              <option value="ALL">All statuses</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="INACTIVE">INACTIVE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer ID</th>
+                <th>Dairy / Owner</th>
+                <th>Mobile</th>
+                <th>Email</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ownerRows">
+              <tr><td colspan="8">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <footer id="count"></footer>
+      </section>
+    </section>
+
+    <section id="detail" class="view hidden">
+      <div class="detail-top">
+        <button id="back">← Back to Owners</button>
+        <span id="detailId"></span>
+      </div>
+      <div id="detailContent">Loading…</div>
+    </section>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>
