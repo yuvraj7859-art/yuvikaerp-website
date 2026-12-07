@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const cfg=window.YUVIKA_ADMIN_CONFIG||{},url=(cfg.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/admin-api",key=cfg.SUPABASE_ANON_KEY||"",sk="yuvika_admin_session_v1",$=id=>document.getElementById(id);
-let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
+let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
 const T={
 en:{darkMode:"🌙 Dark",lightMode:"☀ Light",adminPanel:"Admin Panel",loginSubtitle:"Sign in to manage Owner accounts.",adminId:"Admin ID",password:"Password",signIn:"Sign in →",adminConsole:"ADMIN CONSOLE",dashboard:"Dashboard",secureSession:"Secure admin session",signOut:"↪ Sign out",ownerOverview:"Owner overview",overviewSubtitle:"Monitor registered dairies, licenses and installations.",totalOwners:"Total Owners",registeredAccounts:"Registered accounts",activeOwners:"Active Owners",ownerAccountStatus:"Owner account status",activeLicenses:"Active Licenses",licenseRecords:"License records",activeInstallations:"Active Installations",deviceRecords:"Device records",ownerAccounts:"Owner accounts",selectOwner:"Select an Owner to open account details.",searchPlaceholder:"Search ID, dairy, owner, mobile, email…",allStatuses:"All statuses",active:"Active",inactive:"Inactive",customerId:"Customer ID",dairyOwner:"Dairy / Owner",mobile:"Mobile",email:"Email",plan:"Plan",status:"Status",created:"Created",loading:"Loading…",backOwners:"← Back to Owners",owners:"owners",of:"of",view:"View →",noMatches:"No matching Owner accounts.",updated:"Updated",loginSuccess:"Admin login successful.",signedOut:"Signed out.",notLinked:"Not linked",ownerDetail:"Owner Detail",accountSnapshot:"Account snapshot",activeCenters:"Active centers",masterRecords:"Master records",payments:"Payments",licenseStatus:"License status",expiry:"Expiry",businessUnits:"Business Units / Centers",licenseHistory:"License History",type:"Type",start:"Start",remainingDays:"Remaining days",deviceInstallations:"Device Installations",version:"Version",deviceId:"Device ID",installed:"Installed",lastSeen:"Last seen",notReported:"Not reported",noInstallations:"No installation records.",noLicenses:"No license records.",noPayments:"No payment records.",amount:"Amount",paymentStatus:"Payment status",method:"Method",transaction:"Transaction ID",recordSummary:"Server Record Summary",truncated:"TRUNCATED",module:"Module",center:"Center",recordStatus:"Record status",count:"Count",lastUpdated:"Last updated",historicalCenter:"Historical / Deleted Center",unassigned:"Unassigned",noRecords:"No master records found.",totalReported:"Total records reported",summaryGrouped:"Summary counts are grouped by module, status and unit.",invalidCredentials:"Admin ID or password is incorrect.",rateLimited:"Too many failed attempts. Try again after 15 minutes.",sessionExpired:"Admin session expired or invalid. Please sign in again.",adminInactive:"Admin account is inactive.",passwordChange:"Password change is required before continuing.",configMissing:"Supabase legacy anon key is missing in config.js.",unknownError:"Unexpected error. Please try again.",loginWait:"Signing in…"},
 hi:{darkMode:"🌙 डार्क",lightMode:"☀ लाइट",adminPanel:"एडमिन पैनल",loginSubtitle:"ओनर अकाउंट प्रबंधित करने के लिए लॉगिन करें।",adminId:"एडमिन आईडी",password:"पासवर्ड",signIn:"लॉगिन करें →",adminConsole:"एडमिन कंसोल",dashboard:"डैशबोर्ड",secureSession:"सुरक्षित एडमिन सेशन",signOut:"↪ लॉगआउट",ownerOverview:"ओनर का अवलोकन",overviewSubtitle:"रजिस्टर्ड डेयरी, लाइसेंस और डिवाइस देखें।",totalOwners:"कुल ओनर",registeredAccounts:"रजिस्टर्ड अकाउंट",activeOwners:"सक्रिय ओनर",ownerAccountStatus:"ओनर अकाउंट की स्थिति",activeLicenses:"सक्रिय लाइसेंस",licenseRecords:"लाइसेंस रिकॉर्ड",activeInstallations:"सक्रिय इंस्टॉलेशन",deviceRecords:"डिवाइस रिकॉर्ड",ownerAccounts:"ओनर अकाउंट",selectOwner:"अकाउंट की जानकारी देखने के लिए ओनर चुनें।",searchPlaceholder:"आईडी, डेयरी, ओनर, मोबाइल या ईमेल खोजें…",allStatuses:"सभी स्थितियाँ",active:"सक्रिय",inactive:"निष्क्रिय",customerId:"कस्टमर आईडी",dairyOwner:"डेयरी / ओनर",mobile:"मोबाइल",email:"ईमेल",plan:"प्लान",status:"स्थिति",created:"बनाने की तारीख",loading:"लोड हो रहा है…",backOwners:"← ओनर सूची पर जाएँ",owners:"ओनर",of:"में से",view:"देखें →",noMatches:"कोई ओनर अकाउंट नहीं मिला।",updated:"अपडेट",loginSuccess:"एडमिन लॉगिन सफल हुआ।",signedOut:"लॉगआउट हो गया।",notLinked:"लिंक नहीं है",ownerDetail:"ओनर विवरण",accountSnapshot:"अकाउंट सारांश",activeCenters:"सक्रिय सेंटर",masterRecords:"कुल मास्टर रिकॉर्ड",payments:"पेमेंट",licenseStatus:"लाइसेंस स्थिति",expiry:"समाप्ति",businessUnits:"बिजनेस यूनिट / सेंटर",licenseHistory:"लाइसेंस इतिहास",type:"प्रकार",start:"शुरुआत",remainingDays:"बाकी दिन",deviceInstallations:"डिवाइस इंस्टॉलेशन",version:"वर्जन",deviceId:"डिवाइस आईडी",installed:"इंस्टॉल तारीख",lastSeen:"आखिरी बार देखा",notReported:"जानकारी उपलब्ध नहीं",noInstallations:"कोई इंस्टॉलेशन रिकॉर्ड नहीं।",noLicenses:"कोई लाइसेंस रिकॉर्ड नहीं।",noPayments:"कोई पेमेंट रिकॉर्ड नहीं।",amount:"राशि",paymentStatus:"पेमेंट स्थिति",method:"तरीका",transaction:"ट्रांजैक्शन आईडी",recordSummary:"सर्वर रिकॉर्ड सारांश",truncated:"अधूरा डेटा",module:"मॉड्यूल",center:"सेंटर",recordStatus:"रिकॉर्ड स्थिति",count:"संख्या",lastUpdated:"आखिरी अपडेट",historicalCenter:"पुराना / हटाया गया सेंटर",unassigned:"असाइन नहीं",noRecords:"कोई मास्टर रिकॉर्ड नहीं मिला।",totalReported:"कुल रिकॉर्ड",summaryGrouped:"सारांश मॉड्यूल, स्थिति और यूनिट के अनुसार है।",invalidCredentials:"एडमिन आईडी या पासवर्ड गलत है।",rateLimited:"कई गलत प्रयास हुए। 15 मिनट बाद कोशिश करें।",sessionExpired:"एडमिन सेशन समाप्त या अमान्य है। फिर लॉगिन करें।",adminInactive:"एडमिन अकाउंट निष्क्रिय है।",passwordChange:"आगे बढ़ने से पहले पासवर्ड बदलना जरूरी है।",configMissing:"config.js में Supabase Legacy anon key नहीं मिली।",unknownError:"अनपेक्षित त्रुटि। दोबारा कोशिश करें।",loginWait:"लॉगिन हो रहा है…"},
@@ -92,19 +92,10 @@ function recordCell(v){
  return esc(v);
 }
 function humanColumn(key){
- const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center ID",unit_name:"Center",collection_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On"};
+ const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",farmer_display_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center",unit_name:"Center",collection_date:"Date",sale_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On"};
  return labels[key]||String(key||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
-const ADMIN_COLUMN_PRESETS={
- farmers:["code","farmer_code","name","farmer_name","mobile","milk_type","address","unit_uid","status","is_active"],
- milk_collection:["collection_date","date","shift","farmer_code","code","farmer_name","name","milk_type","liter","liters","fat","snf","clr","rate","amount","unit_uid"],
- farmer_advance:["date","created_at","farmer_code","code","farmer_name","name","advance_amount","amount","payment_mode","remark","unit_uid","status"],
- farmer_deduction:["date","created_at","farmer_code","code","farmer_name","name","deduction_amount","amount","remark","unit_uid","status"],
- rate_chart_history:["milk_type","animal_type","shift","min_fat","max_fat","min_snf","max_snf","rate","cow_rate","buffalo_rate","effective_date","valid_from","valid_to","unit_uid"],
- milk_sale:["date","sale_date","shift","customer_name","party_name","milk_type","liter","quantity","rate","amount","payment_mode","status","unit_uid"],
- cattle_feed:["date","farmer_code","code","farmer_name","name","item_name","feed_name","quantity","rate","amount","balance","unit_uid","status"]
-};
-const ADMIN_TECH_KEYS=new Set(["id","customer_id","table_name","record_uid","master_key","payload_json","record_data","data","payload","record_json","record","created_at","updated_at","sync_status","sync_error","deleted_at"]);
+const ADMIN_NAME_KEYS=["farmer_name","name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"];
 function unwrapBusinessRecord(row){
  let payload={};
  for(const k of ["payload_json","record_data","data","payload","record_json","record"]){
@@ -112,14 +103,48 @@ function unwrapBusinessRecord(row){
   if(value&&typeof value==="object"&&!Array.isArray(value)){payload=value;break}
   if(typeof value==="string"){try{const parsed=JSON.parse(value);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){payload=parsed;break}}catch{}}
  }
- return {...row,...payload};
+ const merged={...row,...payload};
+ if((row?.table_name||"")==="farmers"||merged.code!==undefined){
+  merged.farmer_display_name=ADMIN_NAME_KEYS.map(k=>merged[k]).find(v=>v!==null&&v!==undefined&&String(v).trim()!=="")||"";
+ }
+ return merged;
 }
 function getAdminColumns(table,rows){
  const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!ADMIN_TECH_KEYS.has(k)&&!k.startsWith("_"));
  const preset=ADMIN_COLUMN_PRESETS[table]||[];
- const ordered=preset.filter(k=>keys.includes(k));
- const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k));
+ let ordered=preset.filter(k=>keys.includes(k));
+ if(table==="farmers"){
+  ordered=["code","farmer_display_name","mobile","milk_type","address","unit_uid","status","bank","balance"].filter(k=>keys.includes(k));
+  ordered=ordered.filter(k=>!["name","farmer_name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"].includes(k));
+ }
+ const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k)&&!ADMIN_NAME_KEYS.includes(k));
  return [...ordered,...rest].slice(0,12);
+}
+function parseReportDate(v){
+ if(v===null||v===undefined||v==="")return NaN;
+ if(typeof v==="number")return v>1000000000000?v:new Date((v-25569)*86400000).getTime();
+ const s=String(v).trim();
+ let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+ if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
+ m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+ if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
+ const t=Date.parse(s);return Number.isNaN(t)?NaN:t;
+}
+function sortAdminRows(table,rows){
+ const dateKey=r=>r.collection_date??r.sale_date??r.effective_date??r.date??r.created_at??r.valid_from;
+ const farmerKey=r=>Number(r.farmer_code??r.code??r.farmer_id??0);
+ const shiftKey=r=>({MOR:0,MORNING:0,EVE:1,EVENING:1,BOTH:2}[String(r.shift||"").toUpperCase()]??9);
+ return [...rows].sort((a,b)=>{
+  if(table==="farmers"){
+   const diff=farmerKey(a)-farmerKey(b);if(diff)return diff;
+   return String(a.farmer_display_name||"").localeCompare(String(b.farmer_display_name||""));
+  }
+  const da=parseReportDate(dateKey(a)),db=parseReportDate(dateKey(b));
+  if(Number.isFinite(da)||Number.isFinite(db)){if(!Number.isFinite(da))return 1;if(!Number.isFinite(db))return -1;if(da!==db)return db-da;}
+  const fa=farmerKey(a),fb=farmerKey(b);if(fa!==fb)return fa-fb;
+  if(table==="milk_collection"){const sh=shiftKey(a)-shiftKey(b);if(sh)return sh;}
+  return 0;
+ });
 }
 async function loadOwnerRecords(d,append=false){
  const table=$("admRecordTable")?.value||selectedRecordTable;
@@ -127,23 +152,41 @@ async function loadOwnerRecords(d,append=false){
  if(!table)return;
  selectedRecordTable=table;selectedRecordUnit=unit;
  const target=$("admRecordsBody");if(!target)return;
- if(!append){recordOffset=0;target.innerHTML=`<tr><td colspan="12">${t("loading")}</td></tr>`}
+ const cacheKey=`${d.customer?.customer_id||""}|${table}|${unit}`;
  try{
-  const result=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset:recordOffset,limit:50});
-  const rows=result.rows||[];
-  const businessRows=rows.map(unwrapBusinessRecord);
-  const cols=getAdminColumns(table,businessRows);
-  const centerName=(uid)=>{const unitRecord=(d.business_units||[]).find(x=>x.unit_uid===uid);return unitRecord?.unit_name||uid||"—"};
-  const preferredCenter=cols.includes("unit_uid");
-  const displayCols=preferredCenter?cols.map(k=>k):cols;
-  const html=businessRows.map(row=>`<tr>${displayCols.map(k=>`<td>${k==="unit_uid"?recordCell(centerName(row[k])):recordCell(row[k])}</td>`).join("")}</tr>`).join("");
   if(!append){
-   $("admRecordsHead").innerHTML=displayCols.map(k=>`<th>${esc(humanColumn(k))}</th>`).join("");
+   recordOffset=0;target.innerHTML=`<tr><td colspan="12">${t("loading")}</td></tr>`;
+   ownerRecordsCache={key:cacheKey,rows:[],total:0};
+   let offset=0,total=0,hasMore=true,pages=0,all=[];
+   while(hasMore&&pages++<200){
+    const result=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
+    const page=(result.rows||[]).map(unwrapBusinessRecord);
+    all.push(...page);total=Number(result.total??all.length);
+    hasMore=!!result.has_more&&page.length>0;offset+=page.length;
+    if(all.length>=total)hasMore=false;
+   }
+   ownerRecordsCache={key:cacheKey,rows:sortAdminRows(table,all),total};
+   if(hasMore)notice("Showing the first 20,000 records. Narrow the Center filter for a complete report.",true);
+  }else if(ownerRecordsCache.key!==cacheKey){
+   return loadOwnerRecords(d,false);
+  }
+  const allRows=ownerRecordsCache.rows;
+  const pageRows=allRows.slice(recordOffset,recordOffset+50);
+  const cols=getAdminColumns(table,allRows);
+  document.querySelector(".adm-record-viewer")?.setAttribute("data-current-table",table);
+  const centerName=uid=>{
+   const unitRecord=(d.business_units||[]).find(x=>x.unit_uid===uid);
+   if(unitRecord?.unit_name)return unitRecord.unit_name;
+   return uid?"Historical / Unmapped Center":"—";
+  };
+  const html=pageRows.map(row=>`<tr>${cols.map(k=>`<td>${k==="unit_uid"?recordCell(centerName(row[k])):recordCell(row[k])}</td>`).join("")}</tr>`).join("");
+  if(!append){
+   $("admRecordsHead").innerHTML=cols.map(k=>`<th>${esc(humanColumn(k))}</th>`).join("");
    target.innerHTML=html||`<tr><td colspan="${Math.max(cols.length,1)}">No active records found for this Center and module.</td></tr>`;
   }else target.insertAdjacentHTML("beforeend",html);
-  recordOffset+=rows.length;
-  $("admRecordsMeta").textContent=`${Math.min(recordOffset,result.total)} of ${result.total} records`;
-  $("admLoadMore").classList.toggle("hidden",!result.has_more);
+  recordOffset+=pageRows.length;
+  $("admRecordsMeta").textContent=`${Math.min(recordOffset,allRows.length)} of ${ownerRecordsCache.total} records · Sorted ${table==="farmers"?"by Farmer Code (ascending)":"by Date (newest first)"}`;
+  $("admLoadMore").classList.toggle("hidden",recordOffset>=allRows.length);
  }catch(e){target.innerHTML=`<tr><td colspan="12">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
 }
 
@@ -151,18 +194,21 @@ async function getAllCurrentReportRows(d){
  const table=$("admRecordTable")?.value||selectedRecordTable;
  const unit=$("admRecordUnit")?.value||selectedRecordUnit;
  if(!table)throw new Error("Please select a module first.");
- let offset=0, all=[], total=null, guard=0;
- while(guard++<200){
-  const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
-  const rows=(res.rows||[]).map(unwrapBusinessRecord);
-  all.push(...rows);
-  total=Number(res.total??all.length);
-  if(!res.has_more||!rows.length||all.length>=total)break;
-  offset+=rows.length;
+ const key=`${d.customer?.customer_id||""}|${table}|${unit}`;
+ if(ownerRecordsCache.key===key&&ownerRecordsCache.rows.length>=ownerRecordsCache.total){
+  return {table,unit,rows:ownerRecordsCache.rows};
  }
- if(total!==null&&all.length<total)notice(`Export contains ${all.length} of ${total} records. Some records may require another export due to server pagination.`,true);
- return {table,unit,rows:all};
+ let offset=0,all=[],total=null,guard=0,hasMore=true;
+ while(hasMore&&guard++<200){
+  const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
+  const rows=(res.rows||[]).map(unwrapBusinessRecord);all.push(...rows);
+  total=Number(res.total??all.length);hasMore=!!res.has_more&&rows.length>0;offset+=rows.length;
+  if(all.length>=total)hasMore=false;
+ }
+ if(total!==null&&all.length<total)notice(`Export contains ${all.length} of ${total} records. Narrow the Center filter to export the complete data.`,true);
+ return {table,unit,rows:sortAdminRows(table,all)};
 }
+
 function exportCell(v){
  if(v===null||v===undefined)return "";
  if(typeof v==="object")return JSON.stringify(v);
@@ -176,7 +222,7 @@ function exportReportFile(kind,report,d){
  const cols=getAdminColumns(report.table,report.rows);
  if(!cols.length){notice("No exportable columns found.",true);return}
  const units=d.business_units||[];
- const centerName=uid=>units.find(x=>x.unit_uid===uid)?.unit_name||uid||"";
+ const centerName=uid=>units.find(x=>x.unit_uid===uid)?.unit_name||(uid?"Historical / Unmapped Center":"");
  const values=row=>cols.map(k=>k==="unit_uid"?centerName(row[k]):exportCell(row[k]));
  const matrix=[cols.map(humanColumn),...report.rows.map(values)];
  const safe=(d.customer?.dairy_name||d.customer?.customer_id||"YUVIKA").replace(/[^\w-]+/g,"_");
@@ -186,8 +232,10 @@ function exportReportFile(kind,report,d){
   const csv=matrix.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   downloadBlob(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}),`${safe}_${report.table}_${stamp}.csv`);
  }else if(kind==="excel"){
-  const html=`<html><head><meta charset="utf-8"></head><body><h2>${title}</h2><table border="1"><thead><tr>${matrix[0].map(v=>`<th>${esc(v)}</th>`).join("")}</tr></thead><tbody>${matrix.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></body></html>`;
-  downloadBlob(new Blob(["\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"}),`${safe}_${report.table}_${stamp}.xls`);
+  const xmlEscape=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const rowsXml=matrix.map(row=>`<Row>${row.map(v=>`<Cell><Data ss:Type="String">${xmlEscape(v)}</Data></Cell>`).join("")}</Row>`).join("");
+  const workbook=`<?xml version="1.0" encoding="UTF-8"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Report"><Table>${rowsXml}</Table></Worksheet></Workbook>`;
+  downloadBlob(new Blob(["\ufeff",workbook],{type:"application/vnd.ms-excel;charset=utf-8"}),`${safe}_${report.table}_${stamp}.xls`);
  }else{
   const printWin=window.open("","_blank");
   if(!printWin){notice("Please allow pop-ups to create the PDF.",true);return}
@@ -212,6 +260,18 @@ function bindOwnerRecordViewer(d){
  $("admExportExcel").onclick=exportClick("excel");
  $("admExportPdf").onclick=exportClick("pdf");
  $("admAllCenters").onclick=()=>{selectedRecordUnit="ALL";unitSelect.value="ALL";document.querySelectorAll(".adm-unit-btn").forEach(x=>x.classList.remove("selected"));loadOwnerRecords(d)};
+ const inactiveBtn=$("admToggleInactive"),tree=$("admCenterTree");
+ if(inactiveBtn&&tree)inactiveBtn.onclick=()=>{
+  showInactiveCenters=!showInactiveCenters;
+  const visibleUnits=showInactiveCenters?allUnits:activeUnits;
+  tree.innerHTML=unitTreeHtml(visibleUnits,null)||"<p>No centers to display.</p>";
+  inactiveBtn.textContent=showInactiveCenters?"Hide inactive / historical centers":"Show inactive / historical centers";
+  document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
+   selectedRecordUnit=b.dataset.unit;
+   if(unitSelect){let opt=[...unitSelect.options].find(o=>o.value===selectedRecordUnit);if(!opt){opt=document.createElement("option");opt.value=selectedRecordUnit;opt.textContent=b.querySelector("b")?.textContent||"Historical / Unmapped Center";unitSelect.appendChild(opt)}unitSelect.value=selectedRecordUnit}
+   loadOwnerRecords(d);
+  });
+ };
  loadOwnerRecords(d);
 }
 
@@ -219,7 +279,7 @@ function renderDetail(d){
  const c=d.customer||{},a=d.owner_account||{},u=d.business_units||[],ls=d.licenses||[],ds=d.installations||[],ps=d.payments||[],rs=d.record_summary||[],active=u.filter(x=>x.is_active).length,lic=ls.find(x=>x.status==="ACTIVE");
  const knownUnitIds=new Set(u.map(x=>x.unit_uid));
  const historicalUnits=[...new Set(rs.map(x=>x.unit_uid).filter(x=>x&&!knownUnitIds.has(x)))].map(uid=>({unit_uid:uid,parent_unit_uid:null,unit_type:"HISTORICAL",unit_name:"Historical / Deleted Center",unit_code:"",is_main_unit:false,is_active:false}));
- const allUnits=[...u,...historicalUnits];
+ const allUnits=[...u,...historicalUnits]; showInactiveCenters=false; const activeUnits=allUnits.filter(x=>x.is_active===true);
  const unitHtml=u.map(x=>`<div class="unit"><b>${esc(x.unit_name)} · ${esc(x.unit_type)} · ${statusText(x.is_active?"ACTIVE":"INACTIVE")}</b><small>${esc(x.unit_uid)}</small></div>`).join("")||"—";
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
  const moduleTotals=[...new Set(rs.map(r=>r.table_name).filter(Boolean))].map(name=>({name,total:rs.filter(r=>r.table_name===name).reduce((n,r)=>n+Number(r.total||0),0),active:rs.filter(r=>r.table_name===name&&r.record_status==="ACTIVE").reduce((n,r)=>n+Number(r.total||0),0)})).sort((a,b)=>a.name.localeCompare(b.name));
@@ -243,8 +303,8 @@ function renderDetail(d){
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
-   <div class="adm-viewer-grid"><div class="adm-tree"><b>Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Centers</button>${unitTreeHtml(allUnits,null)||`<p>No parent-linked center tree. Unmapped/historical centers remain visible in summary above.</p>`}</div>
-    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${allUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}${x.is_active?"":" · Historical"}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
+   <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Active Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Active</button></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
+    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d);

@@ -162,3 +162,21 @@ html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b
 .adm-export-actions .view-btn{white-space:nowrap;padding:9px 12px;font-size:12px}
 @media(max-width:720px){.adm-export-actions{width:100%;margin-left:0}.adm-export-actions .view-btn{flex:1}}
 @media print{body *{visibility:hidden!important}.adm-record-viewer,.adm-record-viewer *{visibility:visible!important}.adm-record-viewer{position:absolute;left:0;top:0;width:100%;background:white!important;color:black!important}.adm-owner-menu,.adm-controls,.adm-tree,#admLoadMore{display:none!important}}
+
+/* Admin refinements: compact center tree and readable report columns */
+.adm-tree-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.adm-tree-head>b{font-size:14px;letter-spacing:.2px}
+.adm-inactive-toggle{width:100%;margin:4px 0 10px;padding:8px 10px;border:1px solid var(--border,#34465f);border-radius:8px;background:transparent;color:inherit;font-size:12px;text-align:left;cursor:pointer}
+.adm-unit-btn{min-height:42px;padding:9px 10px;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px}
+.adm-unit-btn b{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.adm-unit-btn small,.adm-unit-btn em{font-size:10px;white-space:nowrap}
+.adm-record-viewer .table-wrap{overflow:auto;max-width:100%}
+.adm-record-viewer table{width:100%;min-width:850px;table-layout:auto}
+.adm-record-viewer th{white-space:nowrap}
+.adm-record-viewer td{white-space:normal;overflow-wrap:break-word;word-break:normal;max-width:210px;vertical-align:middle;line-height:1.4;padding:10px 12px}
+.adm-record-viewer th:first-child,.adm-record-viewer td:first-child{min-width:95px}
+.adm-record-viewer[data-current-table="farmers"] td:nth-child(2){min-width:170px;max-width:240px;font-weight:600}
+.adm-record-viewer[data-current-table="farmers"] td:nth-child(3){min-width:125px;white-space:nowrap}
+.adm-owner-menu{min-width:220px}
+.adm-owner-menu-btn{grid-template-columns:24px minmax(0,1fr) auto;min-height:40px;padding:10px 9px}
+.adm-owner-menu-btn b{font-size:12px;line-height:1.35}
