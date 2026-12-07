@@ -1,124 +1,64 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>YUVIKA ERP - Admin Panel</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
 <div id="toast" class="toast"></div>
 
 <section id="login" class="login">
   <form id="loginForm" class="login-card">
-    <div class="logo">Y</div>
+    <div class="login-top"><div class="logo">Y</div><select id="languageSelect" class="language-select" aria-label="Select language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div>
     <small>YUVIKA ERP</small>
-    <h1>Admin Panel</h1>
-    <p>Sign in to manage Owner accounts.</p>
-
-    <label>Admin ID</label>
-    <input id="adminId" value="YUVIKA_ADMIN" required>
-
-    <label>Password</label>
-    <input id="password" type="password" required>
-
-    <button id="loginBtn" type="submit">Sign in →</button>
+    <h1 data-i18n="adminPanel">Admin Panel</h1>
+    <p data-i18n="loginSubtitle">Sign in to manage Owner accounts.</p>
+    <label for="adminId" data-i18n="adminId">Admin ID</label>
+    <input id="adminId" value="YUVIKA_ADMIN" autocomplete="username" required>
+    <label for="password" data-i18n="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="loginBtn" type="submit" data-i18n="signIn">Sign in →</button>
   </form>
 </section>
 
 <div id="app" class="shell hidden">
   <aside>
-    <div class="brand">
-      <div class="logo sm">Y</div>
-      <div><b>YUVIKA ERP</b><small>ADMIN CONSOLE</small></div>
-    </div>
-    <div class="nav active">▦ &nbsp; Dashboard</div>
-    <div class="side-bottom">
-      <span>● Secure admin session</span>
-      <button id="logout">↪ Sign out</button>
-    </div>
+    <div class="brand"><div class="logo sm">Y</div><div><b>YUVIKA ERP</b><small data-i18n="adminConsole">ADMIN CONSOLE</small></div></div>
+    <div class="nav active">▦ &nbsp; <span data-i18n="dashboard">Dashboard</span></div>
+    <div class="side-bottom"><span>● <span data-i18n="secureSession">Secure admin session</span></span><button id="logout" data-i18n="signOut">↪ Sign out</button></div>
   </aside>
-
   <main>
     <header>
-      <div>
-        <small>YUVIKA ERP / ADMIN</small>
-        <h1 id="pageTitle">Dashboard</h1>
-      </div>
+      <div><small>YUVIKA ERP / ADMIN</small><h1 id="pageTitle" data-i18n="dashboard">Dashboard</h1></div>
       <div class="head-actions">
-        <span>● YUVIKA_ADMIN</span>
-        <button id="refresh">↻</button>
+        <select id="languageSelectApp" class="language-select" aria-label="Select language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select>
+        <span>● YUVIKA_ADMIN</span><button id="refresh" title="Refresh" aria-label="Refresh">↻</button>
       </div>
     </header>
-
     <section id="dashboard" class="view">
-      <div class="intro">
-        <div>
-          <h2>Owner overview</h2>
-          <p>Monitor registered dairies, licenses and installations.</p>
-        </div>
-        <small id="updated"></small>
-      </div>
-
+      <div class="intro"><div><h2 data-i18n="ownerOverview">Owner overview</h2><p data-i18n="overviewSubtitle">Monitor registered dairies, licenses and installations.</p></div><small id="updated"></small></div>
       <div class="stats">
-        <article><small>Total Owners</small><strong id="total">—</strong><span>Registered accounts</span></article>
-        <article><small>Active Owners</small><strong id="active">—</strong><span>Owner account status</span></article>
-        <article><small>Active Licenses</small><strong id="licenses">—</strong><span>License records</span></article>
-        <article><small>Active Installations</small><strong id="installs">—</strong><span>Device records</span></article>
+        <article><small data-i18n="totalOwners">Total Owners</small><strong id="total">—</strong><span data-i18n="registeredAccounts">Registered accounts</span></article>
+        <article><small data-i18n="activeOwners">Active Owners</small><strong id="active">—</strong><span data-i18n="ownerAccountStatus">Owner account status</span></article>
+        <article><small data-i18n="activeLicenses">Active Licenses</small><strong id="licenses">—</strong><span data-i18n="licenseRecords">License records</span></article>
+        <article><small data-i18n="activeInstallations">Active Installations</small><strong id="installs">—</strong><span data-i18n="deviceRecords">Device records</span></article>
       </div>
-
       <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Owner accounts</h2>
-            <p>Select an Owner to open account details.</p>
-          </div>
-          <div class="tools">
-            <input id="search" placeholder="Search ID, dairy, owner, mobile, email…">
-            <select id="filter">
-              <option value="ALL">All statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
-            </select>
-          </div>
+        <div class="panel-head"><div><h2 data-i18n="ownerAccounts">Owner accounts</h2><p data-i18n="selectOwner">Select an Owner to open account details.</p></div>
+          <div class="tools"><input id="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search ID, dairy, owner, mobile, email…"><select id="filter" aria-label="Status filter"><option value="ALL" data-i18n="allStatuses">All statuses</option><option value="ACTIVE" data-i18n="active">Active</option><option value="INACTIVE" data-i18n="inactive">Inactive</option></select></div>
         </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Customer ID</th>
-                <th>Dairy / Owner</th>
-                <th>Mobile</th>
-                <th>Email</th>
-                <th>Plan</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="ownerRows">
-              <tr><td colspan="8">Loading…</td></tr>
-            </tbody>
-          </table>
-        </div>
+        <div class="table-wrap"><table><thead><tr>
+          <th data-i18n="customerId">Customer ID</th><th data-i18n="dairyOwner">Dairy / Owner</th><th data-i18n="mobile">Mobile</th><th data-i18n="email">Email</th><th data-i18n="plan">Plan</th><th data-i18n="status">Status</th><th data-i18n="created">Created</th><th></th>
+        </tr></thead><tbody id="ownerRows"><tr><td colspan="8" data-i18n="loading">Loading…</td></tr></tbody></table></div>
         <footer id="count"></footer>
       </section>
     </section>
-
-    <section id="detail" class="view hidden">
-      <div class="detail-top">
-        <button id="back">← Back to Owners</button>
-        <span id="detailId"></span>
-      </div>
-      <div id="detailContent">Loading…</div>
-    </section>
+    <section id="detail" class="view hidden"><div class="detail-top"><button id="back" data-i18n="backOwners">← Back to Owners</button><span id="detailId"></span></div><div id="detailContent" data-i18n="loading">Loading…</div></section>
   </main>
 </div>
-
 <script src="config.js"></script>
 <script src="app.js"></script>
-
 </body>
 </html>
