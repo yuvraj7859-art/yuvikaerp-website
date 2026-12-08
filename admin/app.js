@@ -134,18 +134,7 @@ function getAdminColumns(table,rows){
   ordered=["code","farmer_display_name","mobile","milk_type","address","unit_uid","status","bank","balance"].filter(k=>keys.includes(k));
   ordered=ordered.filter(k=>!["name","farmer_name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"].includes(k));
  }
- // Farmer billing period is not part of the Farmer Master report.
- // Exclude it here so it is removed from the on-screen table and every
- // export that uses getAdminColumns (CSV, Excel, and PDF/Print).
- const hiddenReportKeys = table === "farmers"
-  ? new Set(["billing_period_days"])
-  : new Set();
- const rest=keys.filter(k=>
-  !ordered.includes(k) &&
-  !ADMIN_TECH_KEYS.has(k) &&
-  !ADMIN_NAME_KEYS.includes(k) &&
-  !hiddenReportKeys.has(k)
- );
+ const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k)&&!ADMIN_NAME_KEYS.includes(k));
  return [...ordered,...rest].slice(0,12);
 }
 function parseReportDate(v){
@@ -366,12 +355,12 @@ function renderDetail(d){
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
  const moduleTotals=[...new Set(rs.map(r=>r.table_name).filter(Boolean))].map(name=>({name,total:rs.filter(r=>r.table_name===name).reduce((n,r)=>n+Number(r.total||0),0),active:rs.filter(r=>r.table_name===name&&r.record_status==="ACTIVE").reduce((n,r)=>n+Number(r.total||0),0)})).sort((a,b)=>a.name.localeCompare(b.name));
  const moduleCards=moduleTotals.map(m=>`<button class="adm-module-card" data-module-table="${esc(m.name)}"><span>${esc(moduleLabel(m.name))}</span><b>${m.total.toLocaleString()}</b><small>${m.active.toLocaleString()} active</small></button>`).join("");
- const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments"};
+ const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट",backup:"बैकअप और रीस्टोर"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट",backup:"बॅकअप आणि रिस्टोर"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments",backup:"Backup & Restore"};
  const tableNames=[...new Set(rs.map(x=>x.table_name).filter(Boolean))];
  const findTable=(candidates)=>candidates.find(n=>tableNames.includes(n))||"";
- const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",findTable(["cattle_feed"])],["reports",null],["licenses",null],["devices",null],["payments",null]];
- const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹"};
- const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments'].includes(key);const exists=!needsTable||!!table;const count=table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0;return {key,table,needsTable,exists,count};});
+ const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",findTable(["cattle_feed"])],["reports",null],["licenses",null],["devices",null],["payments",null],["backup",null]];
+ const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹",backup:"💾"};
+ const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments','backup'].includes(key);const exists=!needsTable||!!table;const count=table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0;return {key,table,needsTable,exists,count};});
  const renderMenuItem=({key,table,needsTable,exists,count})=>`<button type="button" class="adm-owner-menu-btn${key==="overview"?" active":""}" data-owner-menu="${key}" ${table?`data-owner-table="${table}"`:""} ${exists?"":"disabled"} title="${exists?menuText[key]:"This module has no synced server records for this Owner"}"><span>${menuIcon[key]}</span><b>${menuText[key]}</b>${needsTable?`<small>${exists?count.toLocaleString():"Not synced"}</small>`:""}</button>`;
  const activeMenuHtml=menuState.filter(x=>x.exists).map(renderMenuItem).join("");
  const inactiveMenuHtml=menuState.filter(x=>!x.exists).map(renderMenuItem).join("");
@@ -387,6 +376,7 @@ function renderDetail(d){
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
  <article class="card adm-modules-card" data-owner-section="modules"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
+  <article class="card" data-owner-section="backup"><div class="adm-section-heading"><div><h3>Database Backup &amp; Restore</h3><p>Owner की पूरी dairy.db का Supabase backup status और सुरक्षित download</p></div><button type="button" id="admBackupRefresh" class="view-btn">↻ Refresh Status</button></div><div id="admBackupStatus" class="adm-backup-status"><p>Backup status देखने के लिए Refresh Status दबाएँ।</p></div><div class="adm-backup-actions"><button type="button" id="admBackupDownload" class="view-btn" disabled>⬇ Download Database Backup</button><button type="button" class="view-btn" disabled title="Restore के लिए ERP App में सुरक्षित approval और database replacement flow बनाना बाकी है।">Restore to Owner App · Not Ready</button></div><p class="adm-meta">Restore अभी उपलब्ध नहीं है। इसे चालू करने से पहले ERP App में Owner confirmation, safety backup और सुरक्षित database replacement लागू करना आवश्यक है।</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Center Network</b><span class="adm-center-count">${activeUnits.length} Active</span></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
@@ -394,6 +384,8 @@ function renderDetail(d){
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d,allUnits,activeUnits);
+  $("admBackupRefresh")?.addEventListener("click",()=>loadDatabaseBackup(d));
+  $("admBackupDownload")?.addEventListener("click",()=>downloadDatabaseBackup(d));
   $("detailContent").querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
    const unit=u.find(x=>x.unit_uid===btn.dataset.deleteCenter);
@@ -404,7 +396,7 @@ function renderDetail(d){
    const key=btn.dataset.ownerMenu, table=btn.dataset.ownerTable;
    const heading=btn.querySelector("b")?.textContent||"Owner Details";const titleEl=$("admSectionTitle");if(titleEl)titleEl.textContent=heading;
    document.querySelectorAll(".adm-owner-menu-btn").forEach(x=>x.classList.toggle("active",x===btn));
-   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary"};
+   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary",backup:"backup"};
    const target=sectionMap[key]||"records";
    document.querySelectorAll("[data-owner-section]").forEach(el=>el.classList.toggle("hidden",el.dataset.ownerSection!==target));
    if(table){
@@ -413,6 +405,7 @@ function renderDetail(d){
     const unitSelect=$("admRecordUnit");if(unitSelect)unitSelect.value="ALL";selectedRecordUnit="ALL";
     loadOwnerRecords(d);
    }
+   if(key==="backup")loadDatabaseBackup(d);
    if(key==="records")document.querySelector('[data-owner-section="records"]')?.scrollIntoView({behavior:"smooth",block:"start"});
   }));
   document.querySelectorAll("[data-module-table]").forEach(card=>card.addEventListener("click",()=>{
@@ -420,6 +413,25 @@ function renderDetail(d){
    if(btn)btn.click(); else {document.querySelectorAll("[data-owner-section]").forEach(el=>el.classList.toggle("hidden",el.dataset.ownerSection!=="records"));const sel=$("admRecordTable");if(sel){sel.value=table;selectedRecordTable=table;loadOwnerRecords(d);}}
   }));
   document.querySelector('[data-owner-menu="overview"]')?.click();
+}
+async function loadDatabaseBackup(d){
+ const customerId=d?.customer?.customer_id,box=$("admBackupStatus"),download=$("admBackupDownload");
+ if(!customerId||!box)return;
+ box.textContent="Loading backup status…";if(download)download.disabled=true;
+ try{
+  const r=await api("database_status",{customer_id:customerId});
+  const labels={READY:"Backup available",FILE_FOUND_METADATA_PENDING:"File exists · Metadata needs verification",NOT_AVAILABLE:"No backup available"};
+  const size=r.file_size==null?"—":(Number(r.file_size)>=1048576?(Number(r.file_size)/1048576).toFixed(2)+" MB":(Number(r.file_size)/1024).toFixed(1)+" KB");
+  const last=r.last_backup_at?date(r.last_backup_at)+" "+new Date(r.last_backup_at).toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
+  box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id)}</b></div><div><small>Backup Status</small><b>${esc(labels[r.status]||r.status||"Unknown")}</b></div><div><small>Database Version</small><b>${esc(r.database_version??"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Installation ID</small><b>${esc(r.installation_id??"—")}</b></div></div>`;
+  if(download)download.disabled=r.status!=="READY";
+ }catch(e){box.textContent="Backup status load failed: "+msg(e.message);notice(msg(e.message),true)}
+}
+async function downloadDatabaseBackup(d){
+ const customerId=d?.customer?.customer_id,btn=$("admBackupDownload");if(!customerId||!btn)return;
+ btn.disabled=true;const old=btn.textContent;btn.textContent="Preparing secure download…";
+ try{const r=await api("database_download_url",{customer_id:customerId});if(!r.signed_url)throw Error("DOWNLOAD_URL_MISSING");window.open(r.signed_url,"_blank","noopener,noreferrer");notice("Secure backup download link opened. Link expires in 10 minutes.")}
+ catch(e){notice(msg(e.message),true)}finally{btn.disabled=false;btn.textContent=old}
 }
 function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_LIMITED:"rateLimited",SESSION_EXPIRED_OR_INVALID:"sessionExpired",ADMIN_INACTIVE:"adminInactive",PASSWORD_CHANGE_REQUIRED:"passwordChange",CONFIG_MISSING:"configMissing"};return map[e]?t(map[e]):(e||t("unknownError"))}
 
@@ -445,6 +457,8 @@ setTheme(theme);
 applyLanguage();
 try{let s=JSON.parse(sessionStorage.getItem(sk)||"null");if(s?.token&&new Date(s.expiresAt)>new Date()){session=s;appView();dashboard()}else{sessionStorage.removeItem(sk);loginView()}}catch{loginView()}
 })();
+const backupStyle=document.createElement("style");backupStyle.textContent=`.adm-backup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.adm-backup-grid>div{padding:13px;border:1px solid var(--border,var(--line));border-radius:10px;min-width:0}.adm-backup-grid small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.adm-backup-grid b{display:block;font-size:13px;overflow-wrap:anywhere}.adm-backup-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.adm-backup-actions button:disabled{opacity:.5;cursor:not-allowed}`;document.head.appendChild(backupStyle);
+
 const ownerMenuStyle=document.createElement("style");ownerMenuStyle.textContent=`
 .adm-owner-shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}
 .adm-owner-menu{position:sticky;top:12px;max-height:calc(100vh - 130px);overflow:auto;padding:14px;background:var(--card,rgba(20,35,58,.9));border:1px solid var(--border,#33445f);border-radius:14px}
