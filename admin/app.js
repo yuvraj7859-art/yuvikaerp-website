@@ -427,8 +427,12 @@ async function loadDatabaseBackup(d){
   const last=r.last_backup_at?date(r.last_backup_at)+" "+new Date(r.last_backup_at).toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
   const state=!connected?"Google Drive not connected":available?"Backup available":r.status==="UNKNOWN"?"Status could not be verified":"No backup found";
   box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id||customerId)}</b></div><div><small>Google Drive Connection</small><b>${connected?"Connected":"Not connected / Unknown"}</b></div><div><small>Connected Gmail</small><b>${esc(r.google_email||"—")}</b></div><div><small>Drive Backup Status</small><b>${esc(state)}</b></div><div><small>Backup File Name</small><b>${esc(r.file_name||"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Google Drive Folder</small><b>${esc(r.folder_name||"YUVIKA ERP Backups")}</b></div></div>`;
-  // Keep disabled until secure access to each Owner's own Drive is implemented.
-  if(download)download.disabled=true;
+  // Enable download only when the server has reported a Drive backup file.
+  if(download){
+   download.disabled=!(connected&&available);
+   download.textContent=connected&&available?"⬇ Download Drive Backup":"⬇ Download Drive Backup · Not Available";
+   download.title=connected&&available?"Download this Owner's actual Google Drive .db backup":"No Google Drive backup metadata is available for this Owner.";
+  }
  }catch(e){
   box.textContent=e.message==="UNKNOWN_ACTION"
    ?"Google Drive status API is not connected yet. Admin API में google_drive_backup_status action जोड़ना बाकी है."
@@ -437,8 +441,44 @@ async function loadDatabaseBackup(d){
  }
 }
 async function downloadDatabaseBackup(d){
- // No Supabase Storage fallback: Drive download needs its own secure API.
- notice("Google Drive secure download API अभी connect नहीं हुई है।");
+ const customerId=d?.customer?.customer_id,button=$("admBackupDownload");
+ if(!customerId){notice("Owner Customer ID is missing.",true);return}
+ if(!session?.token){notice(t("sessionExpired"),true);loginView();return}
+ if(button?.disabled)return;
+ const oldLabel=button?.textContent||"⬇ Download Drive Backup";
+ if(button){button.disabled=true;button.textContent="Preparing Drive Backup…"}
+ try{
+  notice("Google Drive से असली .db Backup डाउनलोड हो रहा है…");
+  const headers={"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key,"x-admin-session":session.token};
+  const response=await fetch(url,{
+   method:"POST",headers,
+   body:JSON.stringify({action:"google_drive_backup_download",customer_id:customerId}),
+   cache:"no-store"
+  });
+  if(!response.ok){
+   let detail={};try{detail=await response.json()}catch{}
+   const error=detail.error||("HTTP_"+response.status);
+   if(response.status===401||error==="SESSION_EXPIRED_OR_INVALID"||error==="ADMIN_INACTIVE"){
+    clear();loginView();
+   }
+   throw new Error(error);
+  }
+  const blob=await response.blob();
+  if(!blob.size)throw new Error("GOOGLE_DRIVE_EMPTY_BACKUP");
+  const disposition=response.headers.get("content-disposition")||"";
+  const match=disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+  let filename=match?decodeURIComponent(match[1].replace(/^"|"$/g,"").trim()):"";
+  if(!filename)filename=`${customerId}_yuvika_backup.db`;
+  downloadBlob(blob,filename);
+  notice("Google Drive Backup download शुरू हो गया है।");
+ }catch(e){
+  notice("Drive Backup download failed: "+msg(e.message),true);
+ }finally{
+  if(button){
+   button.disabled=false;
+   button.textContent=oldLabel.includes("Not Available")?"⬇ Download Drive Backup · Not Available":"⬇ Download Drive Backup";
+  }
+ }
 }
 function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_LIMITED:"rateLimited",SESSION_EXPIRED_OR_INVALID:"sessionExpired",ADMIN_INACTIVE:"adminInactive",PASSWORD_CHANGE_REQUIRED:"passwordChange",CONFIG_MISSING:"configMissing"};return map[e]?t(map[e]):(e||t("unknownError"))}
 
