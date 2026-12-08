@@ -77,10 +77,10 @@ async function loadDetail(id){
  catch(e){$("detailContent").textContent=msg(e.message);notice(msg(e.message),true)}
 }
 
-function unitTreeHtml(units,parent=null,depth=0){
+function unitTreeHtml(units,parent=null,depth=0,allowDelete=false){
  const typeRank=x=>x.is_main_unit?0:x.unit_type==="CHILLING_CENTER"?1:x.unit_type==="COLLECTION_CENTER"?2:3;
  const children=units.filter(x=>(x.parent_unit_uid||null)===parent).sort((a,b)=>typeRank(a)-typeRank(b)||String(a.unit_name||a.unit_code||"").localeCompare(String(b.unit_name||b.unit_code||""),undefined,{numeric:true,sensitivity:"base"}));
- return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><button class="adm-unit-btn${x.is_main_unit?" adm-main-center":""}" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.is_main_unit?"MAIN DAIRY":x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${unitTreeHtml(units,x.unit_uid,depth+1)}</div>`).join("");
+ return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><div class="adm-unit-row"><button type="button" class="adm-unit-btn${x.is_main_unit?" adm-main-center":""}" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.is_main_unit?"MAIN DAIRY":x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${allowDelete&&!x.is_main_unit&&x.is_active===false&&x.is_historical!==true?`<button type="button" class="adm-center-delete" data-delete-center="${esc(x.unit_uid)}" title="Permanently delete empty inactive center">Delete</button>`:""}</div>${unitTreeHtml(units,x.unit_uid,depth+1,allowDelete)}</div>`).join("");
 }
 function moduleLabel(name){
  const known={farmers:"Farmers",milk_collection:"Milk Collection",farmer_advance:"Farmer Advance",farmer_deduction:"Farmer Deduction",rate_chart_history:"Rate Chart History",milk_sale:"Milk Sale",cattle_feed:"Cattle Feed",center_claims:"Center Claims",center_operators:"Center Operators"};
@@ -279,7 +279,36 @@ function exportReportFile(kind,report,d){
  }
 }
 
-function bindOwnerRecordViewer(d){
+async function deleteInactiveCenter(customerId,unit){
+ if(!unit||unit.is_main_unit||unit.is_active!==false||unit.is_historical===true||!unit.unit_uid){
+  notice("Only a real inactive center can be deleted.",true);return;
+ }
+ const centerName=unit.unit_name||unit.unit_code||unit.unit_uid;
+ try{
+  notice("Checking center records…");
+  const preview=await api("center_delete_preview",{customer_id:customerId,unit_uid:unit.unit_uid});
+  if(preview.can_delete!==true){
+   const reasons=Array.isArray(preview.blockers)&&preview.blockers.length?preview.blockers.join(", "):"Server preview did not approve deletion.";
+   notice("Deletion blocked: "+reasons,true);return;
+  }
+  const details=preview.center||{};
+  const shownName=details.unit_name||centerName;
+  if(!window.confirm(`Permanently delete empty inactive center "${shownName}"?\\n\\nThis cannot be undone.`))return;
+  const requiredPhrase=`DELETE ${customerId} ${unit.unit_uid}`;
+  const typed=window.prompt(`Type this exact confirmation to continue:\\n${requiredPhrase}`);
+  if(typed!==requiredPhrase){notice("Confirmation did not match. Center was not deleted.",true);return;}
+  notice("Deleting center…");
+  const result=await api("center_permanent_delete",{customer_id:customerId,unit_uid:unit.unit_uid,confirmation:requiredPhrase});
+  if(result.success===true){
+   notice("Empty inactive center permanently deleted.");
+   await loadDetail(customerId);
+  }else{
+   notice("Center was not deleted. Server did not confirm success.",true);
+  }
+ }catch(e){notice("Center deletion failed: "+msg(e.message),true);}
+}
+
+function bindOwnerRecordViewer(d,allUnits,activeUnits){
  const unitSelect=$("admRecordUnit"),tableSelect=$("admRecordTable");
  document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
   selectedRecordUnit=b.dataset.unit;
@@ -301,7 +330,12 @@ function bindOwnerRecordViewer(d){
  if(inactiveBtn&&tree)inactiveBtn.onclick=()=>{
   showInactiveCenters=!showInactiveCenters;
   const visibleUnits=showInactiveCenters?allUnits:activeUnits;
-  tree.innerHTML=unitTreeHtml(visibleUnits,null)||"<p>No centers to display.</p>";
+  tree.innerHTML=unitTreeHtml(visibleUnits,null,0,true)||"<p>No centers to display.</p>";
+  tree.querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
+   e.preventDefault();e.stopPropagation();
+   const unit=(d.business_units||[]).find(x=>x.unit_uid===btn.dataset.deleteCenter);
+   deleteInactiveCenter(d.customer?.customer_id,unit);
+  }));
   inactiveBtn.textContent=showInactiveCenters?"Hide inactive / historical centers":"Show inactive / historical centers";
   document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
    selectedRecordUnit=b.dataset.unit;
@@ -315,7 +349,7 @@ function bindOwnerRecordViewer(d){
 function renderDetail(d){
  const c=d.customer||{},a=d.owner_account||{},u=d.business_units||[],ls=d.licenses||[],ds=d.installations||[],ps=d.payments||[],rs=d.record_summary||[],active=u.filter(x=>x.is_active).length,lic=ls.find(x=>x.status==="ACTIVE");
  const knownUnitIds=new Set(u.map(x=>x.unit_uid));
- const historicalUnits=[...new Set(rs.map(x=>x.unit_uid).filter(x=>x&&!knownUnitIds.has(x)))].map(uid=>({unit_uid:uid,parent_unit_uid:null,unit_type:"HISTORICAL",unit_name:"Historical / Deleted Center",unit_code:"",is_main_unit:false,is_active:false}));
+ const historicalUnits=[...new Set(rs.map(x=>x.unit_uid).filter(x=>x&&!knownUnitIds.has(x)))].map(uid=>({unit_uid:uid,parent_unit_uid:null,unit_type:"HISTORICAL",unit_name:"Historical / Deleted Center",unit_code:"",is_main_unit:false,is_active:false,is_historical:true}));
  const allUnits=[...u,...historicalUnits]; showInactiveCenters=false; const activeUnits=allUnits.filter(x=>x.is_active===true);
  const unitHtml=u.map(x=>`<div class="unit"><b>${esc(x.unit_name)} · ${esc(x.unit_type)} · ${statusText(x.is_active?"ACTIVE":"INACTIVE")}</b><small>${esc(x.unit_uid)}</small></div>`).join("")||"—";
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
@@ -336,7 +370,7 @@ function renderDetail(d){
  <div class="detail-grid" data-owner-section="overview"><article class="card"><div class="owner-head"><div><h2>${esc(c.dairy_name)}</h2><p>${esc(c.owner_name)} · ${esc(c.customer_id)}</p></div><span class="pill">${esc(statusText(c.status))}</span></div><div class="info">
  <div><small>${t("mobile")}</small><b>${esc(c.mobile)}</b></div><div><small>${t("email")}</small><b>${esc(c.email||t("notLinked"))}</b></div><div><small>${t("plan")}</small><b>${esc(c.plan)}</b></div><div><small>${t("created")}</small><b>${date(c.created_at)}</b></div><div><small>User UID</small><b>${esc(a.user_uid)}</b></div><div><small>Role / Account</small><b>${esc(a.role)} / ${esc(statusText(a.status))}</b></div></div></article>
  <article class="card"><h3>${t("accountSnapshot")}</h3><div class="mini"><div><b>${active}</b><span>${t("activeCenters")}</span></div><div><b>${d.total_master_records||0}</b><span>${t("masterRecords")}</span></div><div><b>${ps.length}</b><span>${t("payments")}</span></div></div><div class="info"><div><small>${t("licenseStatus")}</small><b>${esc(statusText(lic?.status)||"—")}</b></div><div><small>${t("expiry")}</small><b>${date(lic?.expiry_date)}</b></div></div></article></div>
- <article class="card adm-network-card" data-owner-section="centers"><div class="adm-section-heading"><div><h3>${t("businessUnits")} (${u.length})</h3><p>Open a center to view its records below.</p></div><span class="adm-count-chip">${active} active</span></div><div class="adm-network-tree">${unitTreeHtml(allUnits,null)||unitHtml||"—"}</div></article>
+ <article class="card adm-network-card" data-owner-section="centers"><div class="adm-section-heading"><div><h3>${t("businessUnits")} (${u.length})</h3><p>Open a center to view its records below.</p></div><span class="adm-count-chip">${active} active</span></div><div class="adm-network-tree">${unitTreeHtml(allUnits,null,0,true)||unitHtml||"—"}</div></article>
  <article class="card" data-owner-section="licenses"><h3>${t("licenseHistory")}</h3><div class="table-wrap"><table><thead><tr><th>${t("type")}</th><th>${t("status")}</th><th>${t("start")}</th><th>${t("expiry")}</th><th>${t("remainingDays")}</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(x.license_type)}</td><td>${esc(statusText(x.status))}</td><td>${date(x.start_date)}</td><td>${date(x.expiry_date)}</td><td>${esc(x.remaining_days)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noLicenses")}</td></tr>`}</tbody></table></div></article>
  <article class="card" data-owner-section="devices"><h3>${t("deviceInstallations")} (${ds.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("status")}</th><th>${t("version")}</th><th>${t("deviceId")}</th><th>${t("installed")}</th><th>${t("lastSeen")}</th></tr></thead><tbody>${ds.map(x=>`<tr><td>${esc(statusText(x.status))}</td><td>${esc(x.app_version||t("notReported"))}</td><td>${esc(x.device_id||t("notReported"))}</td><td>${date(x.installed_at)}</td><td>${date(x.last_seen_at)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noInstallations")}</td></tr>`}</tbody></table></div></article>
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
@@ -348,7 +382,12 @@ function renderDetail(d){
     <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div class="adm-report-filters"><label>From Date<input type="date" id="admDateFrom"></label><label>To Date<input type="date" id="admDateTo"></label><label class="adm-report-search">Search records<input type="search" id="admRecordSearch" placeholder="Farmer code, name, mobile…"></label><button type="button" id="admClearFilters" class="view-btn">Clear Filters</button></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
-  bindOwnerRecordViewer(d);
+  bindOwnerRecordViewer(d,allUnits,activeUnits);
+  $("detailContent").querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
+   e.preventDefault();e.stopPropagation();
+   const unit=u.find(x=>x.unit_uid===btn.dataset.deleteCenter);
+   deleteInactiveCenter(c.customer_id||c.customerId||d.customer?.customer_id,unit);
+  }));
   document.querySelectorAll("[data-owner-menu]").forEach(btn=>btn.addEventListener("click",()=>{
    if(btn.disabled)return;
    const key=btn.dataset.ownerMenu, table=btn.dataset.ownerTable;
@@ -376,7 +415,7 @@ function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_L
 const admStyle=document.createElement("style");admStyle.textContent=`
 .adm-viewer-grid{display:grid;grid-template-columns:minmax(220px, .8fr) minmax(0,2fr);gap:18px;margin-top:14px}
 .adm-tree,.adm-data{min-width:0;background:var(--card,transparent);border:1px solid var(--border,#dce2ec);border-radius:12px;padding:12px}
-.adm-unit-node{margin-top:7px}.adm-unit-btn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:transparent;color:inherit;cursor:pointer}.adm-unit-btn small{opacity:.65}.adm-unit-btn em{margin-left:auto;font-size:11px;opacity:.7;font-style:normal}.adm-unit-btn.selected,.adm-unit-btn:hover{border-color:#4b78e8;background:rgba(65,110,230,.12)}
+.adm-unit-node{margin-top:7px}.adm-unit-row{display:flex;align-items:stretch;gap:6px}.adm-unit-row .adm-unit-btn{flex:1;min-width:0}.adm-center-delete{border:1px solid #c94b4b;border-radius:8px;padding:0 10px;background:transparent;color:#c94b4b;font-weight:600;cursor:pointer}.adm-center-delete:hover{background:rgba(201,75,75,.1)}.adm-unit-btn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:transparent;color:inherit;cursor:pointer}.adm-unit-btn small{opacity:.65}.adm-unit-btn em{margin-left:auto;font-size:11px;opacity:.7;font-style:normal}.adm-unit-btn.selected,.adm-unit-btn:hover{border-color:#4b78e8;background:rgba(65,110,230,.12)}
 .adm-all-btn,.adm-controls select{padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:var(--input,#fff);color:inherit;margin:8px 5px 4px 0}.adm-controls{display:flex;gap:8px;flex-wrap:wrap}.adm-controls select{min-width:150px}.adm-meta{font-size:12px;opacity:.7;margin:8px 0}.adm-data table{min-width:620px}.adm-record-viewer .sub{opacity:.7;font-size:13px}
 @media(max-width:900px){.adm-viewer-grid{grid-template-columns:1fr}.adm-tree{max-height:300px;overflow:auto}}
 .owner-click-row{cursor:pointer;transition:background .15s ease}
