@@ -355,12 +355,12 @@ function renderDetail(d){
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
  const moduleTotals=[...new Set(rs.map(r=>r.table_name).filter(Boolean))].map(name=>({name,total:rs.filter(r=>r.table_name===name).reduce((n,r)=>n+Number(r.total||0),0),active:rs.filter(r=>r.table_name===name&&r.record_status==="ACTIVE").reduce((n,r)=>n+Number(r.total||0),0)})).sort((a,b)=>a.name.localeCompare(b.name));
  const moduleCards=moduleTotals.map(m=>`<button class="adm-module-card" data-module-table="${esc(m.name)}"><span>${esc(moduleLabel(m.name))}</span><b>${m.total.toLocaleString()}</b><small>${m.active.toLocaleString()} active</small></button>`).join("");
- const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट",backup:"बैकअप और रीस्टोर"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट",backup:"बॅकअप आणि रिस्टोर"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments",backup:"Backup & Restore"};
+ const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments"};
  const tableNames=[...new Set(rs.map(x=>x.table_name).filter(Boolean))];
  const findTable=(candidates)=>candidates.find(n=>tableNames.includes(n))||"";
- const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",findTable(["cattle_feed"])],["reports",null],["licenses",null],["devices",null],["payments",null],["backup",null]];
- const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹",backup:"💾"};
- const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments','backup'].includes(key);const exists=!needsTable||!!table;const count=table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0;return {key,table,needsTable,exists,count};});
+ const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",findTable(["cattle_feed"])],["reports",null],["licenses",null],["devices",null],["payments",null]];
+ const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹"};
+ const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments'].includes(key);const exists=!needsTable||!!table;const count=table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0;return {key,table,needsTable,exists,count};});
  const renderMenuItem=({key,table,needsTable,exists,count})=>`<button type="button" class="adm-owner-menu-btn${key==="overview"?" active":""}" data-owner-menu="${key}" ${table?`data-owner-table="${table}"`:""} ${exists?"":"disabled"} title="${exists?menuText[key]:"This module has no synced server records for this Owner"}"><span>${menuIcon[key]}</span><b>${menuText[key]}</b>${needsTable?`<small>${exists?count.toLocaleString():"Not synced"}</small>`:""}</button>`;
  const activeMenuHtml=menuState.filter(x=>x.exists).map(renderMenuItem).join("");
  const inactiveMenuHtml=menuState.filter(x=>!x.exists).map(renderMenuItem).join("");
@@ -368,7 +368,7 @@ function renderDetail(d){
  $("detailContent").innerHTML=`
  <div class="adm-owner-shell"><aside class="adm-owner-menu"><h3>Dairy Menu</h3><p>${esc(c.dairy_name||c.customer_id||"")}</p>${menuHtml}</aside><main class="adm-owner-main"><div class="adm-owner-section-title" id="admSectionTitle">Owner Dashboard</div>
  <div class="detail-grid" data-owner-section="overview"><article class="card"><div class="owner-head"><div><h2>${esc(c.dairy_name)}</h2><p>${esc(c.owner_name)} · ${esc(c.customer_id)}</p></div><span class="pill">${esc(statusText(c.status))}</span></div><div class="info">
- <div><small>${t("mobile")}</small><b>${esc(c.mobile)}</b></div><div><small>${t("email")}</small><b>${esc(c.email||t("notLinked"))}</b></div><div><small>${t("plan")}</small><b>${esc(c.plan)}</b></div><div><small>${t("created")}</small><b>${date(c.created_at)}</b></div><div><small>User UID</small><b>${esc(a.user_uid)}</b></div><div><small>Role / Account</small><b>${esc(a.role)} / ${esc(statusText(a.status))}</b></div></div></article>
+ <div><small>${t("mobile")}</small><b>${esc(c.mobile)}</b></div><div><small>${t("email")}</small><b>${esc(c.email||t("notLinked"))}</b></div><div><small>${t("plan")}</small><b>${esc(c.plan)}</b></div><div><small>${t("created")}</small><b>${date(c.created_at)}</b></div><div><small>User UID</small><b>${esc(a.user_uid)}</b></div><div><small>Role / Account</small><b>${esc(a.role)} / ${esc(statusText(a.status))}</b></div></div><div class="adm-owner-password-action"><button type="button" id="admResetOwnerPassword" class="view-btn">🔐 Reset Owner Password</button><small>Admin-only action · Current password stops working immediately</small></div></article>
  <article class="card"><h3>${t("accountSnapshot")}</h3><div class="mini"><div><b>${active}</b><span>${t("activeCenters")}</span></div><div><b>${d.total_master_records||0}</b><span>${t("masterRecords")}</span></div><div><b>${ps.length}</b><span>${t("payments")}</span></div></div><div class="info"><div><small>${t("licenseStatus")}</small><b>${esc(statusText(lic?.status)||"—")}</b></div><div><small>${t("expiry")}</small><b>${date(lic?.expiry_date)}</b></div></div></article></div>
  <article class="card adm-network-card" data-owner-section="centers"><div class="adm-section-heading"><div><h3>${t("businessUnits")} (${u.length})</h3><p>Open a center to view its records below.</p></div><span class="adm-count-chip">${active} active</span></div><div class="adm-network-tree">${unitTreeHtml(allUnits,null,0,true)||unitHtml||"—"}</div></article>
  <article class="card" data-owner-section="licenses"><h3>${t("licenseHistory")}</h3><div class="table-wrap"><table><thead><tr><th>${t("type")}</th><th>${t("status")}</th><th>${t("start")}</th><th>${t("expiry")}</th><th>${t("remainingDays")}</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(x.license_type)}</td><td>${esc(statusText(x.status))}</td><td>${date(x.start_date)}</td><td>${date(x.expiry_date)}</td><td>${esc(x.remaining_days)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noLicenses")}</td></tr>`}</tbody></table></div></article>
@@ -376,7 +376,6 @@ function renderDetail(d){
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
  <article class="card adm-modules-card" data-owner-section="modules"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
-  <article class="card" data-owner-section="backup"><div class="adm-section-heading"><div><h3>Google Drive Backup &amp; Restore</h3><p>Owner के अपने Google Drive में रखे YUVIKA ERP backup की स्थिति</p></div><button type="button" id="admBackupRefresh" class="view-btn">↻ Refresh Drive Status</button></div><div id="admBackupStatus" class="adm-backup-status"><p>Google Drive backup status देखने के लिए Refresh Drive Status दबाएँ।</p></div><div class="adm-backup-actions"><button type="button" id="admBackupDownload" class="view-btn" disabled title="Google Drive secure download API connect होने के बाद उपलब्ध होगा।">⬇ Download Drive Backup · Pending</button><button type="button" class="view-btn" disabled title="Restore के लिए सुरक्षित approval और database replacement flow बनाना बाकी है।">Restore to Owner App · Not Ready</button></div><p class="adm-meta">यहाँ केवल Google Drive से verify किया गया status दिखेगा। Restore अभी उपलब्ध नहीं है।</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Center Network</b><span class="adm-center-count">${activeUnits.length} Active</span></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
@@ -384,8 +383,7 @@ function renderDetail(d){
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d,allUnits,activeUnits);
-  $("admBackupRefresh")?.addEventListener("click",()=>loadDatabaseBackup(d));
-  $("admBackupDownload")?.addEventListener("click",()=>downloadDatabaseBackup(d));
+  $("admResetOwnerPassword")?.addEventListener("click",()=>resetOwnerPassword(d));
   $("detailContent").querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
    const unit=u.find(x=>x.unit_uid===btn.dataset.deleteCenter);
@@ -396,7 +394,7 @@ function renderDetail(d){
    const key=btn.dataset.ownerMenu, table=btn.dataset.ownerTable;
    const heading=btn.querySelector("b")?.textContent||"Owner Details";const titleEl=$("admSectionTitle");if(titleEl)titleEl.textContent=heading;
    document.querySelectorAll(".adm-owner-menu-btn").forEach(x=>x.classList.toggle("active",x===btn));
-   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary",backup:"backup"};
+   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary"};
    const target=sectionMap[key]||"records";
    document.querySelectorAll("[data-owner-section]").forEach(el=>el.classList.toggle("hidden",el.dataset.ownerSection!==target));
    if(table){
@@ -405,7 +403,6 @@ function renderDetail(d){
     const unitSelect=$("admRecordUnit");if(unitSelect)unitSelect.value="ALL";selectedRecordUnit="ALL";
     loadOwnerRecords(d);
    }
-   if(key==="backup")loadDatabaseBackup(d);
    if(key==="records")document.querySelector('[data-owner-section="records"]')?.scrollIntoView({behavior:"smooth",block:"start"});
   }));
   document.querySelectorAll("[data-module-table]").forEach(card=>card.addEventListener("click",()=>{
@@ -414,75 +411,32 @@ function renderDetail(d){
   }));
   document.querySelector('[data-owner-menu="overview"]')?.click();
 }
-async function loadDatabaseBackup(d){
- const customerId=d?.customer?.customer_id,box=$("admBackupStatus"),download=$("admBackupDownload");
- if(!customerId||!box)return;
- box.textContent="Checking the Owner's Google Drive backup…";if(download)download.disabled=true;
- try{
-  // This action must be implemented in admin-api. Never fall back to database_status,
-  // because that existing action reads Supabase Storage, not Google Drive.
-  const r=await api("google_drive_backup_status",{customer_id:customerId});
-  const connected=r.drive_connected===true,available=r.backup_available===true;
-  const size=r.file_size==null?"—":(Number(r.file_size)>=1048576?(Number(r.file_size)/1048576).toFixed(2)+" MB":(Number(r.file_size)/1024).toFixed(1)+" KB");
-  const last=r.last_backup_at?date(r.last_backup_at)+" "+new Date(r.last_backup_at).toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
-  const state=!connected?"Google Drive not connected":available?"Backup available":r.status==="UNKNOWN"?"Status could not be verified":"No backup found";
-  box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id||customerId)}</b></div><div><small>Google Drive Connection</small><b>${connected?"Connected":"Not connected / Unknown"}</b></div><div><small>Connected Gmail</small><b>${esc(r.google_email||"—")}</b></div><div><small>Drive Backup Status</small><b>${esc(state)}</b></div><div><small>Backup File Name</small><b>${esc(r.file_name||"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Google Drive Folder</small><b>${esc(r.folder_name||"YUVIKA ERP Backups")}</b></div></div>`;
-  // Enable download only when the server has reported a Drive backup file.
-  if(download){
-   download.disabled=!(connected&&available);
-   download.textContent=connected&&available?"⬇ Download Drive Backup":"⬇ Download Drive Backup · Not Available";
-   download.title=connected&&available?"Download this Owner's actual Google Drive .db backup":"No Google Drive backup metadata is available for this Owner.";
-  }
- }catch(e){
-  box.textContent=e.message==="UNKNOWN_ACTION"
-   ?"Google Drive status API is not connected yet. Admin API में google_drive_backup_status action जोड़ना बाकी है."
-   :"Google Drive status load failed: "+msg(e.message);
-  notice(msg(e.message),true);
- }
-}
-async function downloadDatabaseBackup(d){
- const customerId=d?.customer?.customer_id,button=$("admBackupDownload");
- if(!customerId){notice("Owner Customer ID is missing.",true);return}
+async function resetOwnerPassword(d){
+ const customerId=String(d?.customer?.customer_id||"").trim();
+ const ownerName=String(d?.customer?.owner_name||d?.customer?.dairy_name||customerId);
+ if(!/^YUV\d{6}$/.test(customerId)){notice("Invalid Owner Customer ID.",true);return}
  if(!session?.token){notice(t("sessionExpired"),true);loginView();return}
- if(button?.disabled)return;
- const oldLabel=button?.textContent||"⬇ Download Drive Backup";
- if(button){button.disabled=true;button.textContent="Preparing Drive Backup…"}
+ if(!window.confirm(`Reset password for ${ownerName} (${customerId})?\n\nThe current password will stop working immediately.`))return;
+ const password=window.prompt("Enter a new temporary password (minimum 6 characters):");
+ if(password===null)return;
+ if(password.length<6||password.length>128){notice("Password must contain 6 to 128 characters.",true);return}
+ const confirmPassword=window.prompt("Re-enter the new password to confirm:");
+ if(confirmPassword===null)return;
+ if(password!==confirmPassword){notice("Passwords do not match. Nothing was changed.",true);return}
+ const button=$("admResetOwnerPassword");
+ if(button){button.disabled=true;button.textContent="Resetting password…"}
  try{
-  notice("Google Drive से असली .db Backup डाउनलोड हो रहा है…");
-  const headers={"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key,"x-admin-session":session.token};
-  const response=await fetch(url,{
-   method:"POST",headers,
-   body:JSON.stringify({action:"google_drive_backup_download",customer_id:customerId}),
-   cache:"no-store"
-  });
-  if(!response.ok){
-   let detail={};try{detail=await response.json()}catch{}
-   const error=detail.error||("HTTP_"+response.status);
-   if(response.status===401||error==="SESSION_EXPIRED_OR_INVALID"||error==="ADMIN_INACTIVE"){
-    clear();loginView();
-   }
-   throw new Error(error);
-  }
-  const blob=await response.blob();
-  if(!blob.size)throw new Error("GOOGLE_DRIVE_EMPTY_BACKUP");
-  const disposition=response.headers.get("content-disposition")||"";
-  const match=disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
-  let filename=match?decodeURIComponent(match[1].replace(/^"|"$/g,"").trim()):"";
-  if(!filename)filename=`${customerId}_yuvika_backup.db`;
-  downloadBlob(blob,filename);
-  notice("Google Drive Backup download शुरू हो गया है।");
- }catch(e){
-  notice("Drive Backup download failed: "+msg(e.message),true);
- }finally{
-  if(button){
-   button.disabled=false;
-   button.textContent=oldLabel.includes("Not Available")?"⬇ Download Drive Backup · Not Available":"⬇ Download Drive Backup";
-  }
- }
+  await api("owner_password_reset",{customer_id:customerId,new_password:password});
+  notice(`Owner password reset successfully for ${customerId}. Share the temporary password securely with the Owner.`);
+ }catch(e){notice("Owner password reset failed: "+msg(e.message),true)}
+ finally{if(button){button.disabled=false;button.textContent="🔐 Reset Owner Password"}}
 }
+
 function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_LIMITED:"rateLimited",SESSION_EXPIRED_OR_INVALID:"sessionExpired",ADMIN_INACTIVE:"adminInactive",PASSWORD_CHANGE_REQUIRED:"passwordChange",CONFIG_MISSING:"configMissing"};return map[e]?t(map[e]):(e||t("unknownError"))}
 
 const admStyle=document.createElement("style");admStyle.textContent=`
+.adm-owner-password-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border,var(--line))}.adm-owner-password-action small{font-size:11px;color:var(--muted)}
+
 .adm-viewer-grid{display:grid;grid-template-columns:minmax(220px, .8fr) minmax(0,2fr);gap:18px;margin-top:14px}
 .adm-tree,.adm-data{min-width:0;background:var(--card,transparent);border:1px solid var(--border,#dce2ec);border-radius:12px;padding:12px}
 .adm-unit-node{margin-top:7px}.adm-unit-row{display:flex;align-items:stretch;gap:6px}.adm-unit-row .adm-unit-btn{flex:1;min-width:0}.adm-center-delete{border:1px solid #c94b4b;border-radius:8px;padding:0 10px;background:transparent;color:#c94b4b;font-weight:600;cursor:pointer}.adm-center-delete:hover{background:rgba(201,75,75,.1)}.adm-unit-btn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px;border:1px solid var(--border,#dce2ec);border-radius:8px;background:transparent;color:inherit;cursor:pointer}.adm-unit-btn small{opacity:.65}.adm-unit-btn em{margin-left:auto;font-size:11px;opacity:.7;font-style:normal}.adm-unit-btn.selected,.adm-unit-btn:hover{border-color:#4b78e8;background:rgba(65,110,230,.12)}
@@ -504,8 +458,6 @@ setTheme(theme);
 applyLanguage();
 try{let s=JSON.parse(sessionStorage.getItem(sk)||"null");if(s?.token&&new Date(s.expiresAt)>new Date()){session=s;appView();dashboard()}else{sessionStorage.removeItem(sk);loginView()}}catch{loginView()}
 })();
-const backupStyle=document.createElement("style");backupStyle.textContent=`.adm-backup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.adm-backup-grid>div{padding:13px;border:1px solid var(--border,var(--line));border-radius:10px;min-width:0}.adm-backup-grid small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.adm-backup-grid b{display:block;font-size:13px;overflow-wrap:anywhere}.adm-backup-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.adm-backup-actions button:disabled{opacity:.5;cursor:not-allowed}`;document.head.appendChild(backupStyle);
-
 const ownerMenuStyle=document.createElement("style");ownerMenuStyle.textContent=`
 .adm-owner-shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}
 .adm-owner-menu{position:sticky;top:12px;max-height:calc(100vh - 130px);overflow:auto;padding:14px;background:var(--card,rgba(20,35,58,.9));border:1px solid var(--border,#33445f);border-radius:14px}
