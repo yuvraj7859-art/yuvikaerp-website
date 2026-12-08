@@ -216,3 +216,30 @@ html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b
 .adm-owner-menu-btn.active b{font-size:14px!important;color:#fff!important}
 .adm-owner-menu-btn:disabled{opacity:.48!important}
 @media(max-width:760px){.adm-report-filters{align-items:stretch}.adm-report-filters label,.adm-report-filters .adm-report-search{width:100%;min-width:0}}
+
+/* STEP 6: compact admin KPI strip */
+#dashboard .stats{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin:0 0 16px;
+}
+#dashboard .stats article{
+  min-height:82px;
+  padding:11px 14px;
+  border-radius:11px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-content:center;
+  column-gap:8px;
+  row-gap:3px;
+  cursor:pointer;
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+#dashboard .stats article:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.14)}
+#dashboard .stats article small{grid-column:1;grid-row:1;font-size:10px;font-weight:700;letter-spacing:.02em}
+#dashboard .stats article strong{grid-column:2;grid-row:1 / span 2;align-self:center;font-size:23px;line-height:1;margin:0 3px}
+#dashboard .stats article span{grid-column:1;grid-row:2;font-size:9px;line-height:1.25}
+@media(max-width:900px){#dashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#dashboard .stats{grid-template-columns:1fr 1fr;gap:7px}#dashboard .stats article{padding:9px;min-height:72px}#dashboard .stats article strong{font-size:20px}}
