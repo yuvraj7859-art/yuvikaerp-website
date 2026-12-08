@@ -78,8 +78,9 @@ async function loadDetail(id){
 }
 
 function unitTreeHtml(units,parent=null,depth=0){
- const children=units.filter(x=>(x.parent_unit_uid||null)===parent);
- return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><button class="adm-unit-btn" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${unitTreeHtml(units,x.unit_uid,depth+1)}</div>`).join("");
+ const typeRank=x=>x.is_main_unit?0:x.unit_type==="CHILLING_CENTER"?1:x.unit_type==="COLLECTION_CENTER"?2:3;
+ const children=units.filter(x=>(x.parent_unit_uid||null)===parent).sort((a,b)=>typeRank(a)-typeRank(b)||String(a.unit_name||a.unit_code||"").localeCompare(String(b.unit_name||b.unit_code||""),undefined,{numeric:true,sensitivity:"base"}));
+ return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><button class="adm-unit-btn${x.is_main_unit?" adm-main-center":""}" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.is_main_unit?"MAIN DAIRY":x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${unitTreeHtml(units,x.unit_uid,depth+1)}</div>`).join("");
 }
 function moduleLabel(name){
  const known={farmers:"Farmers",milk_collection:"Milk Collection",farmer_advance:"Farmer Advance",farmer_deduction:"Farmer Deduction",rate_chart_history:"Rate Chart History",milk_sale:"Milk Sale",cattle_feed:"Cattle Feed",center_claims:"Center Claims",center_operators:"Center Operators"};
@@ -296,7 +297,6 @@ function bindOwnerRecordViewer(d){
  $("admExportCsv").onclick=exportClick("csv");
  $("admExportExcel").onclick=exportClick("excel");
  $("admExportPdf").onclick=exportClick("pdf");
- $("admAllCenters").onclick=()=>{selectedRecordUnit="ALL";unitSelect.value="ALL";document.querySelectorAll(".adm-unit-btn").forEach(x=>x.classList.remove("selected"));loadOwnerRecords(d)};
  const inactiveBtn=$("admToggleInactive"),tree=$("admCenterTree");
  if(inactiveBtn&&tree)inactiveBtn.onclick=()=>{
   showInactiveCenters=!showInactiveCenters;
@@ -344,7 +344,7 @@ function renderDetail(d){
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
-   <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Active Center Network</b><button id="admAllCenters" class="adm-all-btn">🌐 All Active</button></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
+   <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Center Network</b><span class="adm-center-count">${activeUnits.length} Active</span></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
     <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div class="adm-report-filters"><label>From Date<input type="date" id="admDateFrom"></label><label>To Date<input type="date" id="admDateTo"></label><label class="adm-report-search">Search records<input type="search" id="admRecordSearch" placeholder="Farmer code, name, mobile…"></label><button type="button" id="admClearFilters" class="view-btn">Clear Filters</button></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";

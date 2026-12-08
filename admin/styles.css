@@ -265,3 +265,50 @@ html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b
 .adm-owner-menu .adm-menu-inactive{margin-top:14px;padding-top:9px;border-top:1px solid rgba(145,168,199,.28)}
 .adm-owner-menu .adm-menu-inactive .adm-owner-menu-btn{opacity:.55}
 .adm-owner-menu .adm-menu-inactive .adm-owner-menu-btn:disabled{cursor:not-allowed}
+
+/* STEP 11: polished admin center network and data workspace */
+.adm-owner-main{--adm-accent:#397bd5;--adm-accent-soft:rgba(57,123,213,.12)}
+.adm-record-viewer{border:1px solid #d7e1ef!important;box-shadow:0 12px 32px rgba(27,54,91,.07)!important}
+.adm-record-viewer>h3{color:#18365c!important;font-size:19px!important}
+.adm-record-viewer>.sub{color:#72839a!important}
+.adm-tree{background:linear-gradient(155deg,#f4f8ff 0%,#eaf1fb 100%)!important;border:1px solid #c9d8ec!important;border-radius:14px!important;padding:14px!important}
+.adm-tree-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:13px!important}
+.adm-tree-head>b{font-size:14px!important;font-weight:800!important;color:#17365e!important}
+.adm-center-count{font-size:10px!important;font-weight:800!important;color:#1763b1!important;background:#dcecff!important;border:1px solid #b9d7fb!important;border-radius:20px!important;padding:5px 9px!important;white-space:nowrap}
+.adm-inactive-toggle{background:#fff!important;border:1px solid #b9cce4!important;color:#365777!important;border-radius:9px!important;font-weight:700!important}
+.adm-unit-btn{background:#fff!important;border:1px solid #d3dfed!important;border-radius:10px!important;min-height:48px!important;margin:5px 0!important;box-shadow:0 2px 5px rgba(22,48,82,.04)!important}
+.adm-unit-btn b{color:#203b5e!important;font-size:12px!important}
+.adm-unit-btn small{color:#8091a7!important;font-size:9px!important}
+.adm-unit-btn em{color:#16835d!important;background:#e4f7ef!important;border-radius:20px!important;padding:4px 7px!important;font-style:normal!important;font-size:9px!important;font-weight:800!important}
+.adm-unit-btn.adm-main-center{background:linear-gradient(100deg,#e4f0ff,#fff)!important;border:1px solid #7eafe9!important;box-shadow:inset 3px 0 #347fd0,0 3px 8px rgba(36,92,155,.08)!important}
+.adm-unit-btn.selected{border-color:#397bd5!important;background:#e7f1ff!important;box-shadow:0 0 0 2px rgba(57,123,213,.12)!important}
+.adm-data{background:linear-gradient(180deg,#fff,#fbfdff)!important;border:1px solid #d5e1ef!important;border-radius:14px!important;padding:12px!important}
+.adm-data .adm-controls select{background:#f2f7ff!important;color:#18365c!important;border:1px solid #b8cbe2!important}
+.adm-data .adm-controls select option{background:#fff!important;color:#18365c!important}
+.adm-record-viewer table thead th{background:#1e426d!important;color:#fff!important}
+.adm-record-viewer table tbody tr:nth-child(even){background:#f4f8fd!important}
+.adm-record-viewer table tbody tr:hover{background:#e8f2ff!important}
+.adm-sort-header{color:#fff!important}
+.adm-sort-header:hover{color:#a9d2ff!important}
+@media(prefers-color-scheme:dark){
+ body.dark .adm-tree{background:linear-gradient(155deg,#142943,#102139)!important;border-color:#314b6a!important}
+ body.dark .adm-tree-head>b{color:#e5efff!important}
+ body.dark .adm-unit-btn{background:#172b45!important;border-color:#36516f!important}
+ body.dark .adm-unit-btn b{color:#e8f1ff!important}
+ body.dark .adm-data{background:#122239!important;border-color:#314b6a!important}
+}
+
+/* STEP 12: remove duplicate visible center/module selectors.
+   The underlying selects remain in the DOM so existing selection logic stays intact. */
+.adm-data .adm-controls select#admRecordUnit,
+.adm-data .adm-controls select#admRecordTable{
+  display:none!important;
+}
+.adm-data .adm-controls.adm-export-controls{
+  justify-content:flex-end!important;
+  align-items:center!important;
+  min-height:38px!important;
+}
+.adm-data .adm-controls .adm-export-actions{
+  margin-left:auto!important;
+}
