@@ -376,7 +376,7 @@ function renderDetail(d){
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
  <article class="card adm-modules-card" data-owner-section="modules"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
-  <article class="card" data-owner-section="backup"><div class="adm-section-heading"><div><h3>Database Backup &amp; Restore</h3><p>Owner की पूरी dairy.db का Supabase backup status और सुरक्षित download</p></div><button type="button" id="admBackupRefresh" class="view-btn">↻ Refresh Status</button></div><div id="admBackupStatus" class="adm-backup-status"><p>Backup status देखने के लिए Refresh Status दबाएँ।</p></div><div class="adm-backup-actions"><button type="button" id="admBackupDownload" class="view-btn" disabled>⬇ Download Database Backup</button><button type="button" class="view-btn" disabled title="Restore के लिए ERP App में सुरक्षित approval और database replacement flow बनाना बाकी है।">Restore to Owner App · Not Ready</button></div><p class="adm-meta">Restore अभी उपलब्ध नहीं है। इसे चालू करने से पहले ERP App में Owner confirmation, safety backup और सुरक्षित database replacement लागू करना आवश्यक है।</p></article>
+  <article class="card" data-owner-section="backup"><div class="adm-section-heading"><div><h3>Google Drive Backup &amp; Restore</h3><p>Owner के अपने Google Drive में रखे YUVIKA ERP backup की स्थिति</p></div><button type="button" id="admBackupRefresh" class="view-btn">↻ Refresh Drive Status</button></div><div id="admBackupStatus" class="adm-backup-status"><p>Google Drive backup status देखने के लिए Refresh Drive Status दबाएँ।</p></div><div class="adm-backup-actions"><button type="button" id="admBackupDownload" class="view-btn" disabled title="Google Drive secure download API connect होने के बाद उपलब्ध होगा।">⬇ Download Drive Backup · Pending</button><button type="button" class="view-btn" disabled title="Restore के लिए सुरक्षित approval और database replacement flow बनाना बाकी है।">Restore to Owner App · Not Ready</button></div><p class="adm-meta">यहाँ केवल Google Drive से verify किया गया status दिखेगा। Restore अभी उपलब्ध नहीं है।</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Center Network</b><span class="adm-center-count">${activeUnits.length} Active</span></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
@@ -417,21 +417,28 @@ function renderDetail(d){
 async function loadDatabaseBackup(d){
  const customerId=d?.customer?.customer_id,box=$("admBackupStatus"),download=$("admBackupDownload");
  if(!customerId||!box)return;
- box.textContent="Loading backup status…";if(download)download.disabled=true;
+ box.textContent="Checking the Owner's Google Drive backup…";if(download)download.disabled=true;
  try{
-  const r=await api("database_status",{customer_id:customerId});
-  const labels={READY:"Backup available",FILE_FOUND_METADATA_PENDING:"File exists · Metadata needs verification",NOT_AVAILABLE:"No backup available"};
+  // This action must be implemented in admin-api. Never fall back to database_status,
+  // because that existing action reads Supabase Storage, not Google Drive.
+  const r=await api("google_drive_backup_status",{customer_id:customerId});
+  const connected=r.drive_connected===true,available=r.backup_available===true;
   const size=r.file_size==null?"—":(Number(r.file_size)>=1048576?(Number(r.file_size)/1048576).toFixed(2)+" MB":(Number(r.file_size)/1024).toFixed(1)+" KB");
   const last=r.last_backup_at?date(r.last_backup_at)+" "+new Date(r.last_backup_at).toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
-  box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id)}</b></div><div><small>Backup Status</small><b>${esc(labels[r.status]||r.status||"Unknown")}</b></div><div><small>Database Version</small><b>${esc(r.database_version??"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Installation ID</small><b>${esc(r.installation_id??"—")}</b></div></div>`;
-  if(download)download.disabled=r.status!=="READY";
- }catch(e){box.textContent="Backup status load failed: "+msg(e.message);notice(msg(e.message),true)}
+  const state=!connected?"Google Drive not connected":available?"Backup available":r.status==="UNKNOWN"?"Status could not be verified":"No backup found";
+  box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id||customerId)}</b></div><div><small>Google Drive Connection</small><b>${connected?"Connected":"Not connected / Unknown"}</b></div><div><small>Connected Gmail</small><b>${esc(r.google_email||"—")}</b></div><div><small>Drive Backup Status</small><b>${esc(state)}</b></div><div><small>Backup File Name</small><b>${esc(r.file_name||"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Google Drive Folder</small><b>${esc(r.folder_name||"YUVIKA ERP Backups")}</b></div></div>`;
+  // Keep disabled until secure access to each Owner's own Drive is implemented.
+  if(download)download.disabled=true;
+ }catch(e){
+  box.textContent=e.message==="UNKNOWN_ACTION"
+   ?"Google Drive status API is not connected yet. Admin API में google_drive_backup_status action जोड़ना बाकी है."
+   :"Google Drive status load failed: "+msg(e.message);
+  notice(msg(e.message),true);
+ }
 }
 async function downloadDatabaseBackup(d){
- const customerId=d?.customer?.customer_id,btn=$("admBackupDownload");if(!customerId||!btn)return;
- btn.disabled=true;const old=btn.textContent;btn.textContent="Preparing secure download…";
- try{const r=await api("database_download_url",{customer_id:customerId});if(!r.signed_url)throw Error("DOWNLOAD_URL_MISSING");window.open(r.signed_url,"_blank","noopener,noreferrer");notice("Secure backup download link opened. Link expires in 10 minutes.")}
- catch(e){notice(msg(e.message),true)}finally{btn.disabled=false;btn.textContent=old}
+ // No Supabase Storage fallback: Drive download needs its own secure API.
+ notice("Google Drive secure download API अभी connect नहीं हुई है।");
 }
 function msg(e){const map={INVALID_CREDENTIALS:"invalidCredentials",LOGIN_RATE_LIMITED:"rateLimited",SESSION_EXPIRED_OR_INVALID:"sessionExpired",ADMIN_INACTIVE:"adminInactive",PASSWORD_CHANGE_REQUIRED:"passwordChange",CONFIG_MISSING:"configMissing"};return map[e]?t(map[e]):(e||t("unknownError"))}
 
