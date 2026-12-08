@@ -233,9 +233,9 @@ async function loadOwnerRecords(d,append=false){
   }
   const cols=getAdminColumns(table,allRows);
   const filterBar=document.querySelector(".adm-report-filters");
-  if(filterBar)filterBar.style.display=table==="farmers"?"none":"";
+  if(filterBar)filterBar.style.display=(table==="farmers"||table==="milk_collection")?"none":"";
   let visibleRows=[...allRows];
-  const from=table==="farmers"?"":($("admDateFrom")?.value||""),to=table==="farmers"?"":($("admDateTo")?.value||""),query=table==="farmers"?"":($("admRecordSearch")?.value||"").trim().toLowerCase();
+  const from=(table==="farmers"||table==="milk_collection")?"":($("admDateFrom")?.value||""),to=(table==="farmers"||table==="milk_collection")?"":($("admDateTo")?.value||""),query=(table==="farmers"||table==="milk_collection")?"":($("admRecordSearch")?.value||"").trim().toLowerCase();
   reportFilters={from,to,search:query};
   const dateValue=r=>r.collection_date??r.sale_date??r.effective_date??r.date??r.created_at??r.valid_from;
   if(from)visibleRows=visibleRows.filter(r=>{const d=parseReportDate(dateValue(r));return Number.isFinite(d)&&d>=parseReportDate(from)});
