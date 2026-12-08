@@ -243,3 +243,18 @@ html[data-theme="dark"] .workflow-guide article>span{background:#263b61;color:#b
 #dashboard .stats article span{grid-column:1;grid-row:2;font-size:9px;line-height:1.25}
 @media(max-width:900px){#dashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#dashboard .stats{grid-template-columns:1fr 1fr;gap:7px}#dashboard .stats article{padding:9px;min-height:72px}#dashboard .stats article strong{font-size:20px}}
+
+/* STEP 7: hard-hide obsolete dashboard helper strip and workflow cards */
+#dashboard > .intro,
+#dashboard > .workflow-guide,
+#dashboard #workflowGuide,
+#dashboard .workflow-guide{
+  display:none!important;
+  visibility:hidden!important;
+  height:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+}
+#dashboard .stats{margin-top:0!important}
