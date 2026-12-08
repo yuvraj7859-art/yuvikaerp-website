@@ -228,7 +228,7 @@ async function loadOwnerRecords(d,append=false){
   const allRows=ownerRecordsCache.rows;
   if(table==="milk_collection"&&!document.getElementById("admColFilterStyles")){
    const style=document.createElement("style");style.id="admColFilterStyles";
-   style.textContent=".adm-th-inner{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:100px}.adm-col-filter{position:relative;display:inline-block;color:#26384b}.adm-col-filter summary{list-style:none;cursor:pointer;padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.16);font-size:11px}.adm-col-filter summary::-webkit-details-marker{display:none}.adm-col-filter-menu{position:absolute;z-index:100;top:22px;right:0;width:220px;max-height:280px;overflow:auto;background:#fff;color:#243247;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:9px;text-align:left}.adm-col-filter-actions{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px}.adm-col-filter-actions button,.adm-col-filter-apply{border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;padding:5px 8px;cursor:pointer;color:#243247}.adm-col-filter-values{max-height:180px;overflow:auto;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 0}.adm-col-filter-values label{display:flex;align-items:center;gap:7px;padding:3px 2px;font-weight:400;white-space:normal}.adm-col-filter-apply{margin-top:7px;width:100%;background:#eaf2ff;border-color:#8bb5f0;font-weight:600}";
+   style.textContent=".adm-th-inner{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:100px}.adm-col-filter{position:relative;display:inline-block;color:#26384b;z-index:2000}.adm-col-filter[open]{z-index:2001}.adm-col-filter summary{list-style:none;cursor:pointer;padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.16);font-size:11px}.adm-col-filter summary::-webkit-details-marker{display:none}.adm-col-filter-menu{position:fixed;z-index:2147483000;top:auto;right:auto;left:0;width:220px;max-height:280px;overflow:auto;background:#fff;color:#243247;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:9px;text-align:left}.adm-col-filter-actions{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px}.adm-col-filter-actions button,.adm-col-filter-apply{border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;padding:5px 8px;cursor:pointer;color:#243247}.adm-col-filter-values{max-height:180px;overflow:auto;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:5px 0}.adm-col-filter-values label{display:flex;align-items:center;gap:7px;padding:3px 2px;font-weight:400;white-space:normal}.adm-col-filter-apply{margin-top:7px;width:100%;background:#eaf2ff;border-color:#8bb5f0;font-weight:600}";
    document.head.appendChild(style);
   }
   const cols=getAdminColumns(table,allRows);
@@ -270,6 +270,17 @@ async function loadOwnerRecords(d,append=false){
     $("admRecordsHead").querySelectorAll(".adm-col-filter").forEach(details=>{
      const key=details.querySelector("[data-filter-key]")?.dataset.filterKey||details.querySelector("[data-filter-all]")?.dataset.filterAll||details.querySelector("[data-filter-none]")?.dataset.filterNone;
      const valueList=[...new Set(allRows.map(r=>String(r[key]??"")))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));
+     const positionFilterMenu=()=>{
+      const menu=details.querySelector(".adm-col-filter-menu"),summary=details.querySelector("summary");
+      if(!menu||!summary)return;
+      const r=summary.getBoundingClientRect(),w=220,h=Math.min(280,window.innerHeight-16);
+      menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+"px";
+      menu.style.top=(r.bottom+h>window.innerHeight?Math.max(8,r.top-h-6):r.bottom+4)+"px";
+      menu.style.maxHeight=h+"px";
+     };
+     details.addEventListener("toggle",()=>{if(details.open)positionFilterMenu();});
+     details.querySelector("summary")?.addEventListener("click",()=>requestAnimationFrame(()=>{if(details.open)positionFilterMenu();}));
+     window.addEventListener("resize",()=>{if(details.open)positionFilterMenu();});
      details.querySelectorAll("[data-filter-key]").forEach(box=>box.onchange=()=>{});
      details.querySelector("[data-filter-all]")?.addEventListener("click",()=>details.querySelectorAll("input[type=checkbox]").forEach(x=>x.checked=true));
      details.querySelector("[data-filter-none]")?.addEventListener("click",()=>details.querySelectorAll("input[type=checkbox]").forEach(x=>x.checked=false));
