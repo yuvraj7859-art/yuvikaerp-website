@@ -188,8 +188,10 @@ async function loadOwnerRecords(d,append=false){
   }
   const allRows=ownerRecordsCache.rows;
   const cols=getAdminColumns(table,allRows);
+  const filterBar=document.querySelector(".adm-report-filters");
+  if(filterBar)filterBar.style.display=table==="farmers"?"none":"";
   let visibleRows=[...allRows];
-  const from=$("admDateFrom")?.value||"",to=$("admDateTo")?.value||"",query=($("admRecordSearch")?.value||"").trim().toLowerCase();
+  const from=table==="farmers"?"":($("admDateFrom")?.value||""),to=table==="farmers"?"":($("admDateTo")?.value||""),query=table==="farmers"?"":($("admRecordSearch")?.value||"").trim().toLowerCase();
   reportFilters={from,to,search:query};
   const dateValue=r=>r.collection_date??r.sale_date??r.effective_date??r.date??r.created_at??r.valid_from;
   if(from)visibleRows=visibleRows.filter(r=>{const d=parseReportDate(dateValue(r));return Number.isFinite(d)&&d>=parseReportDate(from)});
@@ -210,7 +212,7 @@ async function loadOwnerRecords(d,append=false){
    target.innerHTML=html||`<tr><td colspan="${Math.max(cols.length,1)}">No active records found for this Center and module.</td></tr>`;
   }else target.insertAdjacentHTML("beforeend",html);
   recordOffset+=pageRows.length;
-  $("admRecordsMeta").textContent=`${Math.min(recordOffset,visibleRows.length)} of ${visibleRows.length} filtered records (${ownerRecordsCache.total} total) · ${table==="farmers"?"Default: Farmer Code ascending":"Default: Date newest first"}`;
+  $("admRecordsMeta").textContent=table==="farmers"?`${Math.min(recordOffset,visibleRows.length)} of ${ownerRecordsCache.total} farmer records · Sorted by Farmer Code`:`${Math.min(recordOffset,visibleRows.length)} of ${visibleRows.length} filtered records (${ownerRecordsCache.total} total) · Default: Date newest first`;
   $("admLoadMore").classList.toggle("hidden",recordOffset>=visibleRows.length);
  }catch(e){target.innerHTML=`<tr><td colspan="12">${esc(msg(e.message))}</td></tr>`;notice(msg(e.message),true)}
 }
