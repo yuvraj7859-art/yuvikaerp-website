@@ -55,7 +55,7 @@ $("back").onclick=()=>{$("detail").classList.add("hidden");$("dashboard").classL
 async function dashboard(){
  try{let d=await api("dashboard");owners=d.owners||[];licenses=d.licenses||[];installs=d.installations||[];
  $("total").textContent=d.total_owners??owners.length;$("active").textContent=owners.filter(x=>x.status==="ACTIVE").length;$("licenses").textContent=licenses.filter(x=>x.status==="ACTIVE").length;$("installs").textContent=installs.filter(x=>x.status==="ACTIVE").length;
- $("updated").textContent=t("updated")+" "+new Date().toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"});renderOwners()
+ if($("updated"))$("updated").textContent=t("updated")+" "+new Date().toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"});renderOwners()
  }catch(e){notice(msg(e.message),true);$("ownerRows").innerHTML=`<tr><td colspan="8">${esc(msg(e.message))}</td></tr>`}
 }
 function renderOwners(){
