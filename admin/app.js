@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const cfg=window.YUVIKA_ADMIN_CONFIG||{},url=(cfg.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/admin-api",key=cfg.SUPABASE_ANON_KEY||"",sk="yuvika_admin_session_v1",$=id=>document.getElementById(id);
-let session=null,owners=[],licenses=[],installs=[],farmerNameCache={},selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,reportSort={key:"",dir:1},reportFilters={from:"",to:"",search:""},lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
+let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,reportSort={key:"",dir:1},reportFilters={from:"",to:"",search:""},lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
 const T={
 en:{darkMode:"🌙 Dark",lightMode:"☀ Light",adminPanel:"Admin Panel",loginSubtitle:"Sign in to manage Owner accounts.",adminId:"Admin ID",password:"Password",signIn:"Sign in →",adminConsole:"ADMIN CONSOLE",dashboard:"Dashboard",secureSession:"Secure admin session",signOut:"↪ Sign out",ownerOverview:"Owner overview",overviewSubtitle:"Monitor registered dairies, licenses and installations.",totalOwners:"Total Owners",registeredAccounts:"Registered accounts",activeOwners:"Active Owners",ownerAccountStatus:"Owner account status",activeLicenses:"Active Licenses",licenseRecords:"License records",activeInstallations:"Active Installations",deviceRecords:"Device records",ownerAccounts:"Owner accounts",selectOwner:"Select an Owner to open account details.",searchPlaceholder:"Search ID, dairy, owner, mobile, email…",allStatuses:"All statuses",active:"Active",inactive:"Inactive",customerId:"Customer ID",dairyOwner:"Dairy / Owner",mobile:"Mobile",email:"Email",plan:"Plan",status:"Status",created:"Created",loading:"Loading…",backOwners:"← Back to Owners",owners:"owners",of:"of",view:"View →",noMatches:"No matching Owner accounts.",updated:"Updated",loginSuccess:"Admin login successful.",signedOut:"Signed out.",notLinked:"Not linked",ownerDetail:"Owner Detail",accountSnapshot:"Account snapshot",activeCenters:"Active centers",masterRecords:"Master records",payments:"Payments",licenseStatus:"License status",expiry:"Expiry",businessUnits:"Business Units / Centers",licenseHistory:"License History",type:"Type",start:"Start",remainingDays:"Remaining days",deviceInstallations:"Device Installations",version:"Version",deviceId:"Device ID",installed:"Installed",lastSeen:"Last seen",notReported:"Not reported",noInstallations:"No installation records.",noLicenses:"No license records.",noPayments:"No payment records.",amount:"Amount",paymentStatus:"Payment status",method:"Method",transaction:"Transaction ID",recordSummary:"Server Record Summary",truncated:"TRUNCATED",module:"Module",center:"Center",recordStatus:"Record status",count:"Count",lastUpdated:"Last updated",historicalCenter:"Historical / Deleted Center",unassigned:"Unassigned",noRecords:"No master records found.",totalReported:"Total records reported",summaryGrouped:"Summary counts are grouped by module, status and unit.",invalidCredentials:"Admin ID or password is incorrect.",rateLimited:"Too many failed attempts. Try again after 15 minutes.",sessionExpired:"Admin session expired or invalid. Please sign in again.",adminInactive:"Admin account is inactive.",passwordChange:"Password change is required before continuing.",configMissing:"Supabase legacy anon key is missing in config.js.",unknownError:"Unexpected error. Please try again.",loginWait:"Signing in…"},
 hi:{darkMode:"🌙 डार्क",lightMode:"☀ लाइट",adminPanel:"एडमिन पैनल",loginSubtitle:"ओनर अकाउंट प्रबंधित करने के लिए लॉगिन करें।",adminId:"एडमिन आईडी",password:"पासवर्ड",signIn:"लॉगिन करें →",adminConsole:"एडमिन कंसोल",dashboard:"डैशबोर्ड",secureSession:"सुरक्षित एडमिन सेशन",signOut:"↪ लॉगआउट",ownerOverview:"ओनर का अवलोकन",overviewSubtitle:"रजिस्टर्ड डेयरी, लाइसेंस और डिवाइस देखें।",totalOwners:"कुल ओनर",registeredAccounts:"रजिस्टर्ड अकाउंट",activeOwners:"सक्रिय ओनर",ownerAccountStatus:"ओनर अकाउंट की स्थिति",activeLicenses:"सक्रिय लाइसेंस",licenseRecords:"लाइसेंस रिकॉर्ड",activeInstallations:"सक्रिय इंस्टॉलेशन",deviceRecords:"डिवाइस रिकॉर्ड",ownerAccounts:"ओनर अकाउंट",selectOwner:"अकाउंट की जानकारी देखने के लिए ओनर चुनें।",searchPlaceholder:"आईडी, डेयरी, ओनर, मोबाइल या ईमेल खोजें…",allStatuses:"सभी स्थितियाँ",active:"सक्रिय",inactive:"निष्क्रिय",customerId:"कस्टमर आईडी",dairyOwner:"डेयरी / ओनर",mobile:"मोबाइल",email:"ईमेल",plan:"प्लान",status:"स्थिति",created:"बनाने की तारीख",loading:"लोड हो रहा है…",backOwners:"← ओनर सूची पर जाएँ",owners:"ओनर",of:"में से",view:"देखें →",noMatches:"कोई ओनर अकाउंट नहीं मिला।",updated:"अपडेट",loginSuccess:"एडमिन लॉगिन सफल हुआ।",signedOut:"लॉगआउट हो गया।",notLinked:"लिंक नहीं है",ownerDetail:"ओनर विवरण",accountSnapshot:"अकाउंट सारांश",activeCenters:"सक्रिय सेंटर",masterRecords:"कुल मास्टर रिकॉर्ड",payments:"पेमेंट",licenseStatus:"लाइसेंस स्थिति",expiry:"समाप्ति",businessUnits:"बिजनेस यूनिट / सेंटर",licenseHistory:"लाइसेंस इतिहास",type:"प्रकार",start:"शुरुआत",remainingDays:"बाकी दिन",deviceInstallations:"डिवाइस इंस्टॉलेशन",version:"वर्जन",deviceId:"डिवाइस आईडी",installed:"इंस्टॉल तारीख",lastSeen:"आखिरी बार देखा",notReported:"जानकारी उपलब्ध नहीं",noInstallations:"कोई इंस्टॉलेशन रिकॉर्ड नहीं।",noLicenses:"कोई लाइसेंस रिकॉर्ड नहीं।",noPayments:"कोई पेमेंट रिकॉर्ड नहीं।",amount:"राशि",paymentStatus:"पेमेंट स्थिति",method:"तरीका",transaction:"ट्रांजैक्शन आईडी",recordSummary:"सर्वर रिकॉर्ड सारांश",truncated:"अधूरा डेटा",module:"मॉड्यूल",center:"सेंटर",recordStatus:"रिकॉर्ड स्थिति",count:"संख्या",lastUpdated:"आखिरी अपडेट",historicalCenter:"पुराना / हटाया गया सेंटर",unassigned:"असाइन नहीं",noRecords:"कोई मास्टर रिकॉर्ड नहीं मिला।",totalReported:"कुल रिकॉर्ड",summaryGrouped:"सारांश मॉड्यूल, स्थिति और यूनिट के अनुसार है।",invalidCredentials:"एडमिन आईडी या पासवर्ड गलत है।",rateLimited:"कई गलत प्रयास हुए। 15 मिनट बाद कोशिश करें।",sessionExpired:"एडमिन सेशन समाप्त या अमान्य है। फिर लॉगिन करें।",adminInactive:"एडमिन अकाउंट निष्क्रिय है।",passwordChange:"आगे बढ़ने से पहले पासवर्ड बदलना जरूरी है।",configMissing:"config.js में Supabase Legacy anon key नहीं मिली।",unknownError:"अनपेक्षित त्रुटि। दोबारा कोशिश करें।",loginWait:"लॉगिन हो रहा है…"},
@@ -72,7 +72,6 @@ function renderOwners(){
 }
 function statusText(s){if(s==="ACTIVE")return t("active");if(s==="INACTIVE"||s==="REVOKED")return t("inactive");return s||"—"}
 async function loadDetail(id){
- farmerNameCache={};
  $("dashboard").classList.add("hidden");$("detail").classList.remove("hidden");$("pageTitle").textContent=t("ownerDetail");$("detailId").textContent=id;$("detailContent").textContent=t("loading");
  try{window.currentOwnerData=await api("owner_detail",{customer_id:id});renderDetail(window.currentOwnerData)}
  catch(e){$("detailContent").textContent=msg(e.message);notice(msg(e.message),true)}
@@ -84,7 +83,7 @@ function unitTreeHtml(units,parent=null,depth=0,allowDelete=false){
  return children.map(x=>`<div class="adm-unit-node" style="margin-left:${Math.min(depth,5)*16}px"><div class="adm-unit-row"><button type="button" class="adm-unit-btn${x.is_main_unit?" adm-main-center":""}" data-unit="${esc(x.unit_uid)}"><span>${x.is_main_unit?"🏢":x.unit_type==="CHILLING_CENTER"?"❄️":"🏬"}</span><b>${esc(x.unit_name||x.unit_code||x.unit_uid)}</b><small>${esc(x.is_main_unit?"MAIN DAIRY":x.unit_type||"")}</small><em>${esc(statusText(x.is_active?"ACTIVE":"INACTIVE"))}</em></button>${allowDelete&&!x.is_main_unit&&x.is_active===false&&x.is_historical!==true?`<button type="button" class="adm-center-delete" data-delete-center="${esc(x.unit_uid)}" title="Permanently delete empty inactive center">Delete</button>`:""}</div>${unitTreeHtml(units,x.unit_uid,depth+1,allowDelete)}</div>`).join("");
 }
 function moduleLabel(name){
- const known={farmers:"Farmers",milk_collection:"Milk Collection",farmer_advance:"Farmer Advance",farmer_deduction:"Farmer Deduction",rate_chart_history:"Rate Chart History",milk_sale:"Milk Sale",cattle_feed:"Cattle Feed",cattle_feed_suppliers:"Cattle Feed · Supplier Master",cattle_feed_items:"Cattle Feed · Product Master",cattle_feed_purchases:"Cattle Feed · Purchase Register",cattle_feed_stock_lots:"Cattle Feed · Stock Lots",cattle_feed_supplier_transactions:"Cattle Feed · Supplier Transactions",cattle_feed_supplier_payments:"Cattle Feed · Payment History",cattle_feed_sales:"Cattle Feed · Sales Register",cattle_feed_sale_settlements:"Cattle Feed · Sale Settlements",cattle_feed_transactions:"Cattle Feed · Transactions",center_claims:"Center Claims",center_operators:"Center Operators"};
+ const known={farmers:"Farmers",milk_collection:"Milk Collection",farmer_advance:"Farmer Advance",farmer_deduction:"Farmer Deduction",rate_chart_history:"Rate Chart History",milk_sale:"Milk Sale",cattle_feed:"Cattle Feed",cattle_feed_suppliers:"Supplier Master",cattle_feed_items:"Product Master",cattle_feed_purchases:"Stock / Purchase",cattle_feed_stock_lots:"Stock Lots",cattle_feed_supplier_transactions:"Supplier Transactions",cattle_feed_supplier_payments:"Supplier Payment History",cattle_feed_sales:"Cattle Feed Sales",cattle_feed_sale_settlements:"Sale Settlements",cattle_feed_transactions:"Stock Transactions",yuvika_payment_transaction:"Payment Transactions",center_claims:"Center Claims",center_operators:"Center Operators"};
  return known[name]||String(name||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
 function recordCell(v){
@@ -94,7 +93,7 @@ function recordCell(v){
  return esc(v);
 }
 function humanColumn(key){
- const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",farmer_display_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center",unit_name:"Center",collection_date:"Date",sale_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On",supplier_name:"Supplier Name",supplier_uid:"Supplier ID",item_name:"Product Name",item_uid:"Product ID",feed_type:"Feed Type",unit_kg:"Pack Weight (KG)",unit_type:"Unit",purchase_rate:"Purchase Rate",sale_rate:"Sale Rate",minimum_stock:"Minimum Stock",purchase_date:"Purchase Date",purchase_uid:"Purchase ID",quantity:"Quantity",gross_amount:"Gross Amount",net_purchase_cost:"Net Purchase Cost",paid_amount:"Paid Amount",due_amount:"Due Amount",payment_status:"Payment Status",other_cost:"Other Cost",freight_amount:"Freight",loading_amount:"Loading",include_gst:"GST Included",cgst_percent:"CGST %",sgst_percent:"SGST %",cgst_amount:"CGST Amount",sgst_amount:"SGST Amount",target_name:"Sold To",target_type:"Target Type",target_code:"Target Code",target_uid:"Target ID",sale_uid:"Sale ID",sale_rate:"Sale Rate",net_amount:"Net Amount",gross_amount:"Gross Amount",cogs_amount:"Cost of Goods",cost_per_unit:"Cost per Unit",gross_profit:"Gross Profit",discount_amount:"Discount",subsidy_amount:"Subsidy",account_no:"Account Number",account_holder:"Account Holder",bank_name:"Bank Name",bank_branch:"Bank Branch",ifsc_code:"IFSC Code",upi_id:"UPI ID",is_active:"Active"};
+ const labels={farmer_code:"Farmer Code",code:"Farmer Code",name:"Farmer Name",farmer_name:"Farmer Name",farmer_display_name:"Farmer Name",mobile:"Mobile",phone:"Mobile",milk_type:"Milk Type",address:"Address",unit_uid:"Center",unit_name:"Center",collection_date:"Date",sale_date:"Date",date:"Date",shift:"Shift",fat:"Fat",snf:"SNF",clr:"CLR",density:"Density",liter:"Liters",liters:"Liters",quantity:"Quantity (L)",rate:"Rate",amount:"Amount",total_amount:"Total Amount",payment_mode:"Payment Mode",payment_type:"Payment Type",status:"Status",remark:"Remark",remarks:"Remark",advance_amount:"Advance Amount",deduction_amount:"Deduction Amount",balance:"Balance",outstanding:"Outstanding",min_fat:"Min Fat",max_fat:"Max Fat",min_snf:"Min SNF",max_snf:"Max SNF",effective_date:"Effective Date",valid_from:"Valid From",valid_to:"Valid To",cow_rate:"Cow Rate",buffalo_rate:"Buffalo Rate",animal_type:"Milk Type",created_at:"Created On",supplier_uid:"Supplier ID",supplier_name:"Supplier Name",item_uid:"Product ID",item_name:"Product Name",feed_type:"Feed Type",unit_kg:"Pack Weight (KG)",unit_type:"Unit",purchase_rate:"Purchase Rate",sale_rate:"Sale Rate",minimum_stock:"Minimum Stock",purchase_date:"Purchase Date",purchase_uid:"Purchase ID",quantity:"Quantity",gross_amount:"Gross Amount",net_purchase_cost:"Net Purchase Cost",paid_amount:"Paid Amount",due_amount:"Due Amount",payment_status:"Payment Status",include_gst:"GST Included",cgst_percent:"CGST %",sgst_percent:"SGST %",cgst_amount:"CGST Amount",sgst_amount:"SGST Amount",other_cost:"Other Cost",freight_amount:"Freight",loading_amount:"Loading",remaining_quantity:"Remaining Quantity",original_quantity:"Original Quantity",target_name:"Sold To",target_type:"Target Type",target_code:"Target Code",target_uid:"Target ID",sale_uid:"Sale ID",net_amount:"Net Amount",discount_amount:"Discount",subsidy_amount:"Subsidy",cogs_amount:"Cost of Goods",cost_per_unit:"Cost per Unit",gross_profit:"Gross Profit",payment_date:"Payment Date",payment_method:"Payment Method",reference_no:"Reference No",transaction_type:"Transaction Type",remark:"Remark",is_active:"Active"};
  return labels[key]||String(key||"").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 }
 
@@ -110,19 +109,20 @@ const ADMIN_COLUMN_PRESETS={
  farmer_deduction:["date","created_at","farmer_code","code","farmer_name","name","deduction_amount","amount","remark","unit_uid","status"],
  rate_chart_history:["milk_type","animal_type","shift","min_fat","max_fat","min_snf","max_snf","rate","cow_rate","buffalo_rate","effective_date","valid_from","valid_to","unit_uid"],
  milk_sale:["date","sale_date","shift","customer_name","party_name","milk_type","liter","quantity","rate","amount","payment_mode","status","unit_uid"],
- cattle_feed:["date","item_name","quantity","rate","amount","unit_uid","status"],
- cattle_feed_suppliers:["supplier_name","mobile","upi_id","address","bank_name","bank_branch","account_holder","account_no","ifsc_code","is_active","unit_uid"],
- cattle_feed_items:["item_name","feed_type","supplier_uid","unit_kg","unit_type","purchase_rate","sale_rate","minimum_stock","is_active","unit_uid"],
- cattle_feed_purchases:["purchase_date","supplier_uid","item_uid","quantity","unit_kg","unit_type","purchase_rate","gross_amount","net_purchase_cost","paid_amount","due_amount","payment_status","unit_uid"],
- cattle_feed_stock_lots:["item_uid","supplier_uid","purchase_uid","quantity","remaining_quantity","unit_kg","unit_type","purchase_rate","created_at","unit_uid"],
- cattle_feed_supplier_transactions:["date","supplier_uid","transaction_type","amount","payment_mode","reference_no","remark","unit_uid"],
- cattle_feed_supplier_payments:["date","supplier_uid","purchase_uid","amount","payment_mode","transaction_id","remark","unit_uid"],
- cattle_feed_sales:["sale_date","item_uid","target_name","target_type","target_code","quantity","unit_kg","unit_type","sale_rate","gross_amount","discount_amount","subsidy_amount","net_amount","paid_amount","due_amount","payment_status","cost_per_unit","cogs_amount","gross_profit","unit_uid"],
- cattle_feed_sale_settlements:["date","sale_uid","target_name","amount","payment_mode","transaction_id","remark","unit_uid"],
- cattle_feed_transactions:["date","transaction_type","item_uid","quantity","rate","amount","reference_uid","remark","unit_uid"]
+ cattle_feed:["date","farmer_code","code","farmer_name","name","item_name","feed_name","quantity","rate","amount","balance","unit_uid","status"],
+ cattle_feed_suppliers:["supplier_name","mobile","phone","address","upi_id","bank_name","bank_branch","account_holder","account_no","ifsc_code","is_active","unit_uid"],
+ cattle_feed_items:["item_name","feed_type","supplier_name","supplier_uid","unit_kg","unit_type","purchase_rate","sale_rate","minimum_stock","is_active","unit_uid"],
+ cattle_feed_purchases:["purchase_date","supplier_name","supplier_uid","item_name","item_uid","quantity","unit_kg","unit_type","purchase_rate","gross_amount","net_purchase_cost","paid_amount","due_amount","payment_status","unit_uid"],
+ cattle_feed_stock_lots:["item_name","item_uid","supplier_name","supplier_uid","purchase_uid","original_quantity","remaining_quantity","unit_kg","unit_type","purchase_rate","created_at","unit_uid"],
+ cattle_feed_supplier_transactions:["date","supplier_name","supplier_uid","transaction_type","amount","payment_mode","reference_no","remark","unit_uid"],
+ cattle_feed_supplier_payments:["payment_date","supplier_name","supplier_uid","purchase_uid","amount","payment_method","reference_no","remark","unit_uid"],
+ cattle_feed_sales:["sale_date","target_type","target_code","target_name","item_name","item_uid","quantity","unit_kg","unit_type","sale_rate","gross_amount","discount_amount","subsidy_amount","net_amount","paid_amount","due_amount","payment_status","unit_uid"],
+ cattle_feed_sale_settlements:["settlement_date","sale_uid","target_type","target_code","target_name","applied_amount","amount","payment_method","reference_no","unit_uid"],
+ cattle_feed_transactions:["date","transaction_type","item_name","item_uid","quantity","rate","amount","reference_uid","remark","unit_uid"],
+ yuvika_payment_transaction:["payment_date","party_name","purpose","flow_type","amount","payment_method","reference_no","linked_transaction_uid","status","unit_uid"]
 };
 
-const ADMIN_NAME_KEYS=["farmer_name","farmer_display_name","name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"];
+const ADMIN_NAME_KEYS=["farmer_name","name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"];
 function unwrapBusinessRecord(row){
  let payload={};
  for(const k of ["payload_json","record_data","data","payload","record_json","record"]){
@@ -144,9 +144,7 @@ function getAdminColumns(table,rows){
   ordered=["code","farmer_display_name","mobile","milk_type","address","unit_uid","status","bank","balance"].filter(k=>keys.includes(k));
   ordered=ordered.filter(k=>!["name","farmer_name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"].includes(k));
  }
- const isUnwantedBillingPeriod=k=>/^(billing|bill|payment)[_\s-]*(period|cycle|frequency|days?)$/i.test(String(k||""))||/(billing|bill)[_\s-]?.*(period|cycle|frequency)|(period|cycle|frequency).*[_\s-]?(billing|bill)/i.test(String(k||""));
- if(table==="farmers")ordered=ordered.filter(k=>!isUnwantedBillingPeriod(k));
- const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k)&&!ADMIN_NAME_KEYS.includes(k)&&!(table==="farmers"&&isUnwantedBillingPeriod(k)));
+ const rest=keys.filter(k=>!ordered.includes(k)&&!ADMIN_TECH_KEYS.has(k)&&!ADMIN_NAME_KEYS.includes(k));
  return [...ordered,...rest].slice(0,12);
 }
 function parseReportDate(v){
@@ -175,36 +173,6 @@ function sortAdminRows(table,rows){
   return 0;
  });
 }
-
-async function attachMilkCollectionFarmerNames(d,rows,unit){
- if(!Array.isArray(rows)||!rows.length)return rows;
- const customerId=d?.customer?.customer_id||"";
- const cacheKey=`${customerId}|${unit||"ALL"}`;
- if(!farmerNameCache[cacheKey]){
-  const byCode=new Map();let offset=0,total=Infinity,guard=0;
-  while(offset<total&&guard++<200){
-   const result=await api("owner_records",{customer_id:customerId,table_name:"farmers",unit_uid:unit||"ALL",record_status:"ACTIVE",offset,limit:100});
-   const page=(result.rows||[]).map(unwrapBusinessRecord);
-   for(const farmer of page){
-    const code=String(farmer.farmer_code??farmer.code??farmer.farmer_id??"").trim();
-    const name=ADMIN_NAME_KEYS.map(k=>farmer[k]).find(v=>v!==null&&v!==undefined&&String(v).trim()!=="")||farmer.farmer_display_name||"";
-    if(code&&name)byCode.set(code,String(name));
-   }
-   total=Number(result.total??(offset+page.length));
-   if(!page.length)break;
-   offset+=page.length;
-  }
-  farmerNameCache[cacheKey]=byCode;
- }
- const names=farmerNameCache[cacheKey];
- return rows.map(row=>{
-  const code=String(row.farmer_code??row.code??row.farmer_id??"").trim();
-  const existing=ADMIN_NAME_KEYS.map(k=>row[k]).find(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
-  const resolved=existing||names.get(code)||"";
-  return resolved?{...row,farmer_name:String(resolved)}:row;
- });
-}
-
 async function loadOwnerRecords(d,append=false){
  const table=$("admRecordTable")?.value||selectedRecordTable;
  const unit=$("admRecordUnit")?.value||selectedRecordUnit;
@@ -219,13 +187,12 @@ async function loadOwnerRecords(d,append=false){
    let offset=0,total=0,hasMore=true,pages=0,all=[];
    while(hasMore&&pages++<200){
     const result=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
-    let page=(result.rows||[]).map(unwrapBusinessRecord);
-    if(table==="milk_collection")page=await attachMilkCollectionFarmerNames(d,page,unit);
+    const page=(result.rows||[]).map(unwrapBusinessRecord);
     all.push(...page);total=Number(result.total??all.length);
     hasMore=!!result.has_more&&page.length>0;offset+=page.length;
     if(all.length>=total)hasMore=false;
    }
-   ownerRecordsCache={key:cacheKey,rows:sortAdminRows(table,all),total};
+   all=await enrichCattleFeedRows(table,all,d,unit);ownerRecordsCache={key:cacheKey,rows:sortAdminRows(table,all),total};
    if(hasMore)notice("Showing the first 20,000 records. Narrow the Center filter for a complete report.",true);
   }else if(ownerRecordsCache.key!==cacheKey){
    return loadOwnerRecords(d,false);
@@ -279,12 +246,12 @@ async function getAllCurrentReportRows(d){
  let offset=0,all=[],total=null,guard=0,hasMore=true;
  while(hasMore&&guard++<200){
   const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:table,unit_uid:unit,record_status:"ACTIVE",offset,limit:100});
-  let rows=(res.rows||[]).map(unwrapBusinessRecord);if(table==="milk_collection")rows=await attachMilkCollectionFarmerNames(d,rows,unit);all.push(...rows);
+  const rows=(res.rows||[]).map(unwrapBusinessRecord);all.push(...rows);
   total=Number(res.total??all.length);hasMore=!!res.has_more&&rows.length>0;offset+=rows.length;
   if(all.length>=total)hasMore=false;
  }
  if(total!==null&&all.length<total)notice(`Export contains ${all.length} of ${total} records. Narrow the Center filter to export the complete data.`,true);
- return {table,unit,rows:sortAdminRows(table,all)};
+ all=await enrichCattleFeedRows(table,all,d,unit);return {table,unit,rows:sortAdminRows(table,all)};
 }
 
 function exportCell(v){
@@ -351,8 +318,65 @@ async function deleteInactiveCenter(customerId,unit){
  }catch(e){notice("Center deletion failed: "+msg(e.message),true);}
 }
 
+
+const CATTLE_FEED_FUNCTIONS={
+ supplier:{label:"Supplier Master",tables:["cattle_feed_suppliers"],primary:"cattle_feed_suppliers"},
+ product:{label:"Product Master",tables:["cattle_feed_items"],primary:"cattle_feed_items"},
+ stock:{label:"Stock / Purchase",tables:["cattle_feed_purchases","cattle_feed_stock_lots","cattle_feed_supplier_transactions","cattle_feed_supplier_payments","cattle_feed_transactions"],primary:"cattle_feed_purchases"},
+ sale:{label:"Cattle Feed Sale",tables:["cattle_feed_sales","cattle_feed_sale_settlements"],primary:"cattle_feed_sales"},
+ history:{label:"Paid Transaction History",tables:["cattle_feed_supplier_payments","cattle_feed_supplier_transactions","cattle_feed_sale_settlements","yuvika_payment_transaction"],primary:"cattle_feed_supplier_payments"}
+};
+let activeCattleFeedFunction="supplier";
+let cattleFeedSupplierCache={key:"",map:{}};
+async function getCattleFeedSupplierMap(d,unit){
+ const key=`${d.customer?.customer_id||""}|${unit||"ALL"}`;
+ if(cattleFeedSupplierCache.key===key)return cattleFeedSupplierCache.map;
+ let offset=0,rows=[],hasMore=true,total=0,guard=0;
+ while(hasMore&&guard++<200){
+  const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:"cattle_feed_suppliers",unit_uid:unit||"ALL",record_status:"ACTIVE",offset,limit:100});
+  const page=(res.rows||[]).map(unwrapBusinessRecord);rows.push(...page);
+  total=Number(res.total??rows.length);hasMore=!!res.has_more&&page.length>0;offset+=page.length;
+  if(rows.length>=total)hasMore=false;
+ }
+ const map={};
+ rows.forEach(r=>{const id=String(r.supplier_uid||"").trim();if(id)map[id]=r.supplier_name||r.name||id});
+ cattleFeedSupplierCache={key,map};return map;
+}
+function updateCattleFeedFunctionTabs(d){
+ const wrap=$("admCattleFeedFunctions"),note=$("admCattleFeedFunctionNote");
+ const isFeed=document.querySelector('[data-owner-section="records"]')?.classList.contains("hidden")===false &&
+   (document.querySelector('[data-owner-menu].active')?.dataset.ownerMenu==="feed");
+ if(wrap)wrap.classList.toggle("hidden",!isFeed);
+ if(note)note.classList.toggle("hidden",!isFeed);
+ if(!isFeed)return;
+ document.querySelectorAll("[data-cf-section]").forEach(b=>b.classList.toggle("active",b.dataset.cfSection===activeCattleFeedFunction));
+ const allowed=CATTLE_FEED_FUNCTIONS[activeCattleFeedFunction]?.tables||[];
+ const select=$("admRecordTable");if(!select)return;
+ const current=select.value;
+ const present=allowed.filter(x=>[...select.options].some(o=>o.value===x));
+ const choices=present.length?present:allowed;
+ select.innerHTML=choices.map(x=>`<option value="${esc(x)}">${esc(moduleLabel(x))}</option>`).join("");
+ const preferred=CATTLE_FEED_FUNCTIONS[activeCattleFeedFunction]?.primary;
+ select.value=choices.includes(current)?current:(choices.includes(preferred)?preferred:choices[0]||"");
+ selectedRecordTable=select.value;
+}
+async function enrichCattleFeedRows(table,rows,d,unit){
+ if(table!=="cattle_feed_items"&&table!=="cattle_feed_purchases"&&table!=="cattle_feed_stock_lots"&&table!=="cattle_feed_sales"&&table!=="cattle_feed_supplier_payments"&&table!=="cattle_feed_supplier_transactions")return rows;
+ try{
+  const suppliers=await getCattleFeedSupplierMap(d,unit);
+  return rows.map(r=>{
+   const uid=String(r.supplier_uid||"").trim();
+   return uid?{...r,supplier_name:r.supplier_name||suppliers[uid]||uid}:r;
+  });
+ }catch{return rows}
+}
+
 function bindOwnerRecordViewer(d,allUnits,activeUnits){
  const unitSelect=$("admRecordUnit"),tableSelect=$("admRecordTable");
+ document.querySelectorAll("[data-cf-section]").forEach(btn=>btn.onclick=()=>{
+  activeCattleFeedFunction=btn.dataset.cfSection||"supplier";
+  updateCattleFeedFunctionTabs(d);recordOffset=0;reportSort={key:"",dir:1};loadOwnerRecords(d);
+ });
  document.querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{
   selectedRecordUnit=b.dataset.unit;
   if(unitSelect)unitSelect.value=selectedRecordUnit;
@@ -398,14 +422,12 @@ function renderDetail(d){
  const recordHtml=rs.map(r=>{let un=u.find(x=>x.unit_uid===r.unit_uid);return `<tr><td>${esc(moduleLabel(r.table_name))}</td><td>${esc(un?.unit_name||(r.unit_uid?t("historicalCenter"):t("unassigned")))}</td><td>${esc(statusText(r.record_status))}</td><td>${r.total}</td><td>${date(r.last_updated)}</td></tr>`}).join("");
  const moduleTotals=[...new Set(rs.map(r=>r.table_name).filter(Boolean))].map(name=>({name,total:rs.filter(r=>r.table_name===name).reduce((n,r)=>n+Number(r.total||0),0),active:rs.filter(r=>r.table_name===name&&r.record_status==="ACTIVE").reduce((n,r)=>n+Number(r.total||0),0)})).sort((a,b)=>a.name.localeCompare(b.name));
  const moduleCards=moduleTotals.map(m=>`<button class="adm-module-card" data-module-table="${esc(m.name)}"><span>${esc(moduleLabel(m.name))}</span><b>${m.total.toLocaleString()}</b><small>${m.active.toLocaleString()} active</small></button>`).join("");
- const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट",backup:"बैकअप और रीस्टोर"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट",backup:"बॅकअप आणि रिस्टोर"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments",backup:"Backup & Restore"};
+ const menuText=lang==="hi"?{overview:"ओनर डैशबोर्ड",centers:"सेंटर नेटवर्क",modules:"सभी बिजनेस मॉड्यूल",farmers:"किसान विवरण",collection:"दूध कलेक्शन",account:"अकाउंट / बकाया",advance:"एडवांस",deduction:"कटौती",rate:"रेट चार्ट",sale:"मिल्क सेल",feed:"कैटल फीड",reports:"रिपोर्ट एवं सारांश",licenses:"लाइसेंस",devices:"डिवाइस",payments:"पेमेंट"}:lang==="mr"?{overview:"ओनर डॅशबोर्ड",centers:"केंद्र नेटवर्क",modules:"सर्व बिझनेस मॉड्यूल",farmers:"शेतकरी तपशील",collection:"दूध संकलन",account:"खाते / थकबाकी",advance:"अॅडव्हान्स",deduction:"कपात",rate:"दर पत्रक",sale:"दूध विक्री",feed:"पशुखाद्य",reports:"अहवाल व सारांश",licenses:"लायसन्स",devices:"डिव्हाइस",payments:"पेमेंट"}:{overview:"Owner Dashboard",centers:"Center Network",modules:"All Business Modules",farmers:"Farmer Details",collection:"Milk Collection",account:"Accounts & Outstanding",advance:"Advance",deduction:"Deduction",rate:"Rate Chart",sale:"Milk Sale",feed:"Cattle Feed",reports:"Reports & Summary",licenses:"License Management",devices:"Device Management",payments:"Payments"};
  const tableNames=[...new Set(rs.map(x=>x.table_name).filter(Boolean))];
  const findTable=(candidates)=>candidates.find(n=>tableNames.includes(n))||"";
- const cattleFeedTables=["cattle_feed_items","cattle_feed_suppliers","cattle_feed_purchases","cattle_feed_stock_lots","cattle_feed_supplier_transactions","cattle_feed_supplier_payments","cattle_feed_sales","cattle_feed_sale_settlements","cattle_feed_transactions"];
- const cattleFeedAvailable=cattleFeedTables.filter(name=>tableNames.includes(name));
- const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",cattleFeedAvailable[0]||""],["reports",null],["licenses",null],["devices",null],["payments",null],["backup",null]];
- const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹",backup:"💾"};
- const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments','backup'].includes(key);const exists=!needsTable||!!table;const count=key==="feed"?rs.filter(x=>cattleFeedTables.includes(x.table_name)).reduce((n,x)=>n+Number(x.total||0),0):(table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0);return {key,table,needsTable,exists,count};});
+ const menuItems=[["overview",null],["centers",null],["modules",null],["farmers",findTable(["farmers"])],["collection",findTable(["milk_collection"])],["account",findTable(["farmer_ledger","farmer_outstanding","farmer_balance","farmer_accounts","farmer_account_ledger"])],["advance",findTable(["farmer_advance"])],["deduction",findTable(["farmer_deduction"])],["rate",findTable(["rate_chart_history","rate_chart"])],["sale",findTable(["milk_sale"])],["feed",findTable(["cattle_feed_items","cattle_feed_suppliers","cattle_feed_purchases","cattle_feed_sales","cattle_feed_stock_lots","cattle_feed_supplier_payments","cattle_feed_supplier_transactions","cattle_feed_sale_settlements","cattle_feed_transactions"])],["reports",null],["licenses",null],["devices",null],["payments",null]];
+ const menuIcon={overview:"▦",centers:"▤",modules:"▧",farmers:"♙",collection:"🥛",account:"₹",advance:"＋",deduction:"−",rate:"↗",sale:"🛒",feed:"🌾",reports:"▥",licenses:"▣",devices:"▯",payments:"₹"};
+ const menuState=menuItems.map(([key,table])=>{const needsTable=!['overview','centers','modules','reports','licenses','devices','payments'].includes(key);const exists=!needsTable||!!table;const count=key==="feed"?rs.filter(x=>/^cattle_feed_/.test(x.table_name||"")).reduce((n,x)=>n+Number(x.total||0),0):(table?rs.filter(x=>x.table_name===table).reduce((n,x)=>n+Number(x.total||0),0):0);return {key,table,needsTable,exists,count};});
  const renderMenuItem=({key,table,needsTable,exists,count})=>`<button type="button" class="adm-owner-menu-btn${key==="overview"?" active":""}" data-owner-menu="${key}" ${table?`data-owner-table="${table}"`:""} ${exists?"":"disabled"} title="${exists?menuText[key]:"This module has no synced server records for this Owner"}"><span>${menuIcon[key]}</span><b>${menuText[key]}</b>${needsTable?`<small>${exists?count.toLocaleString():"Not synced"}</small>`:""}</button>`;
  const activeMenuHtml=menuState.filter(x=>x.exists).map(renderMenuItem).join("");
  const inactiveMenuHtml=menuState.filter(x=>!x.exists).map(renderMenuItem).join("");
@@ -421,17 +443,23 @@ function renderDetail(d){
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
  <article class="card adm-modules-card" data-owner-section="modules"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
-  <article class="card" data-owner-section="backup"><div class="adm-section-heading"><div><h3>Google Drive Backup &amp; Restore</h3><p>Owner के अपने Google Drive में रखे YUVIKA ERP backup की स्थिति</p></div><button type="button" id="admBackupRefresh" class="view-btn">↻ Refresh Drive Status</button></div><div id="admBackupStatus" class="adm-backup-status"><p>Google Drive backup status देखने के लिए Refresh Drive Status दबाएँ।</p></div><div class="adm-backup-actions"><button type="button" id="admBackupDownload" class="view-btn" disabled title="Google Drive secure download API connect होने के बाद उपलब्ध होगा।">⬇ Download Drive Backup · Pending</button><button type="button" class="view-btn" disabled title="Restore के लिए सुरक्षित approval और database replacement flow बनाना बाकी है।">Restore to Owner App · Not Ready</button></div><p class="adm-meta">यहाँ केवल Google Drive से verify किया गया status दिखेगा। Restore अभी उपलब्ध नहीं है।</p></article>
   <article class="card adm-record-viewer" data-owner-section="records"><h3 id="admRecordsTitle">Business Records · Read Only</h3>
    <p class="sub">Choose a module and Center. Only records synced to the YUVIKA Server are shown here.</p>
    <div class="adm-viewer-grid"><div class="adm-tree"><div class="adm-tree-head"><b>Center Network</b><span class="adm-center-count">${activeUnits.length} Active</span></div><button type="button" id="admToggleInactive" class="adm-inactive-toggle">Show inactive / historical centers</button><div id="admCenterTree">${unitTreeHtml(activeUnits,null)||`<p>No active centers found.</p>`}</div></div>
-    <div class="adm-data"><div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set([...rs.map(x=>x.table_name),...cattleFeedTables])].filter(Boolean).sort().map(x=>`<option value="${esc(x)}">${esc(moduleLabel(x))}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div class="adm-report-filters"><label>From Date<input type="date" id="admDateFrom"></label><label>To Date<input type="date" id="admDateTo"></label><label class="adm-report-search">Search records<input type="search" id="admRecordSearch" placeholder="Farmer code, name, mobile…"></label><button type="button" id="admClearFilters" class="view-btn">Clear Filters</button></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
+    <div class="adm-data">
+     <div id="admCattleFeedFunctions" class="adm-cf-functions hidden" aria-label="Cattle Feed Functions">
+      <button type="button" class="adm-cf-tab active" data-cf-section="supplier">Supplier Master</button>
+      <button type="button" class="adm-cf-tab" data-cf-section="product">Product Master</button>
+      <button type="button" class="adm-cf-tab" data-cf-section="stock">Stock / Purchase</button>
+      <button type="button" class="adm-cf-tab" data-cf-section="sale">Cattle Feed Sale</button>
+      <button type="button" class="adm-cf-tab" data-cf-section="history">Paid Transaction History</button>
+     </div>
+     <div id="admCattleFeedFunctionNote" class="adm-cf-note hidden">Read-only view of the selected Cattle Feed function. Select a Center to narrow the records.</div>
+     <div class="adm-controls adm-export-controls"><select id="admRecordUnit"><option value="ALL">All Centers</option>${activeUnits.map(x=>`<option value="${esc(x.unit_uid)}">${esc(x.unit_name||x.unit_uid)}</option>`).join("")}</select><select id="admRecordTable">${[...new Set(rs.map(x=>x.table_name))].sort().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><div class="adm-export-actions"><button type="button" id="admExportCsv" class="view-btn">⬇ CSV</button><button type="button" id="admExportExcel" class="view-btn">⬇ Excel</button><button type="button" id="admExportPdf" class="view-btn">⎙ PDF / Print</button></div></div><div class="adm-report-filters"><label>From Date<input type="date" id="admDateFrom"></label><label>To Date<input type="date" id="admDateTo"></label><label class="adm-report-search">Search records<input type="search" id="admRecordSearch" placeholder="Farmer code, name, mobile…"></label><button type="button" id="admClearFilters" class="view-btn">Clear Filters</button></div><div id="admRecordsMeta" class="adm-meta">Loading records…</div><div class="table-wrap"><table><thead><tr id="admRecordsHead"></tr></thead><tbody id="admRecordsBody"><tr><td>Loading…</td></tr></tbody></table></div><button id="admLoadMore" class="view-btn hidden">Load more</button></div>
    </div></article></main></div>`; 
-  selectedRecordUnit="ALL";selectedRecordTable=(cattleFeedAvailable.includes("cattle_feed_items")?"cattle_feed_items":([ ...new Set(rs.map(x=>x.table_name)) ].sort()[0]||cattleFeedAvailable[0]||""));
+  selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d,allUnits,activeUnits);
   $("admResetOwnerPassword")?.addEventListener("click",()=>resetOwnerPassword(d));
-  $("admBackupRefresh")?.addEventListener("click",()=>loadDatabaseBackup(d));
-  $("admBackupDownload")?.addEventListener("click",()=>downloadDatabaseBackup(d));
   $("detailContent").querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
    const unit=u.find(x=>x.unit_uid===btn.dataset.deleteCenter);
@@ -442,16 +470,25 @@ function renderDetail(d){
    const key=btn.dataset.ownerMenu, table=btn.dataset.ownerTable;
    const heading=btn.querySelector("b")?.textContent||"Owner Details";const titleEl=$("admSectionTitle");if(titleEl)titleEl.textContent=heading;
    document.querySelectorAll(".adm-owner-menu-btn").forEach(x=>x.classList.toggle("active",x===btn));
-   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary",backup:"backup"};
+   const sectionMap={overview:"overview",centers:"centers",modules:"modules",licenses:"licenses",devices:"devices",payments:"payments",reports:"summary"};
    const target=sectionMap[key]||"records";
    document.querySelectorAll("[data-owner-section]").forEach(el=>el.classList.toggle("hidden",el.dataset.ownerSection!==target));
-   if(table){
+   if(key==="feed"){
+    activeCattleFeedFunction="supplier";
+    updateCattleFeedFunctionTabs(d);
+   }else{
+    $("admCattleFeedFunctions")?.classList.add("hidden");
+    $("admCattleFeedFunctionNote")?.classList.add("hidden");
+   }
+   if(table && key!=="feed"){
     const select=$("admRecordTable");
     if(select && [...select.options].some(o=>o.value===table)){select.value=table;selectedRecordTable=table;}
     const unitSelect=$("admRecordUnit");if(unitSelect)unitSelect.value="ALL";selectedRecordUnit="ALL";
     loadOwnerRecords(d);
+   }else if(key==="feed"){
+    const unitSelect=$("admRecordUnit");if(unitSelect)unitSelect.value="ALL";selectedRecordUnit="ALL";
+    loadOwnerRecords(d);
    }
-   if(key==="backup")loadDatabaseBackup(d);
    if(key==="records")document.querySelector('[data-owner-section="records"]')?.scrollIntoView({behavior:"smooth",block:"start"});
   }));
   document.querySelectorAll("[data-module-table]").forEach(card=>card.addEventListener("click",()=>{
@@ -459,72 +496,6 @@ function renderDetail(d){
    if(btn)btn.click(); else {document.querySelectorAll("[data-owner-section]").forEach(el=>el.classList.toggle("hidden",el.dataset.ownerSection!=="records"));const sel=$("admRecordTable");if(sel){sel.value=table;selectedRecordTable=table;loadOwnerRecords(d);}}
   }));
   document.querySelector('[data-owner-menu="overview"]')?.click();
-}
-async function loadDatabaseBackup(d){
- const customerId=d?.customer?.customer_id,box=$("admBackupStatus"),download=$("admBackupDownload");
- if(!customerId||!box)return;
- box.textContent="Checking the Owner's Google Drive backup…";if(download)download.disabled=true;
- try{
-  // This action must be implemented in admin-api. Never fall back to database_status,
-  // because that existing action reads Supabase Storage, not Google Drive.
-  const r=await api("google_drive_backup_status",{customer_id:customerId});
-  const connected=r.drive_connected===true,available=r.backup_available===true;
-  const size=r.file_size==null?"—":(Number(r.file_size)>=1048576?(Number(r.file_size)/1048576).toFixed(2)+" MB":(Number(r.file_size)/1024).toFixed(1)+" KB");
-  const last=r.last_backup_at?date(r.last_backup_at)+" "+new Date(r.last_backup_at).toLocaleTimeString(lang==="hi"?"hi-IN":lang==="mr"?"mr-IN":"en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
-  const state=!connected?"Google Drive not connected":available?"Backup available":r.status==="UNKNOWN"?"Status could not be verified":"No backup found";
-  box.innerHTML=`<div class="adm-backup-grid"><div><small>Customer ID</small><b>${esc(r.customer_id||customerId)}</b></div><div><small>Google Drive Connection</small><b>${connected?"Connected":"Not connected / Unknown"}</b></div><div><small>Connected Gmail</small><b>${esc(r.google_email||"—")}</b></div><div><small>Drive Backup Status</small><b>${esc(state)}</b></div><div><small>Backup File Name</small><b>${esc(r.file_name||"—")}</b></div><div><small>Backup File Size</small><b>${esc(size)}</b></div><div><small>Last Backup</small><b>${esc(last)}</b></div><div><small>Google Drive Folder</small><b>${esc(r.folder_name||"YUVIKA ERP Backups")}</b></div></div>`;
-  // Enable download only when the server has reported a Drive backup file.
-  if(download){
-   download.disabled=!(connected&&available);
-   download.textContent=connected&&available?"⬇ Download Drive Backup":"⬇ Download Drive Backup · Not Available";
-   download.title=connected&&available?"Download this Owner's actual Google Drive .db backup":"No Google Drive backup metadata is available for this Owner.";
-  }
- }catch(e){
-  box.textContent=e.message==="UNKNOWN_ACTION"
-   ?"Google Drive status API is not connected yet. Admin API में google_drive_backup_status action जोड़ना बाकी है."
-   :"Google Drive status load failed: "+msg(e.message);
-  notice(msg(e.message),true);
- }
-}
-async function downloadDatabaseBackup(d){
- const customerId=d?.customer?.customer_id,button=$("admBackupDownload");
- if(!customerId){notice("Owner Customer ID is missing.",true);return}
- if(!session?.token){notice(t("sessionExpired"),true);loginView();return}
- if(button?.disabled)return;
- const oldLabel=button?.textContent||"⬇ Download Drive Backup";
- if(button){button.disabled=true;button.textContent="Preparing Drive Backup…"}
- try{
-  notice("Google Drive से असली .db Backup डाउनलोड हो रहा है…");
-  const headers={"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key,"x-admin-session":session.token};
-  const response=await fetch(url,{
-   method:"POST",headers,
-   body:JSON.stringify({action:"google_drive_backup_download",customer_id:customerId}),
-   cache:"no-store"
-  });
-  if(!response.ok){
-   let detail={};try{detail=await response.json()}catch{}
-   const error=detail.error||("HTTP_"+response.status);
-   if(response.status===401||error==="SESSION_EXPIRED_OR_INVALID"||error==="ADMIN_INACTIVE"){
-    clear();loginView();
-   }
-   throw new Error(error);
-  }
-  const blob=await response.blob();
-  if(!blob.size)throw new Error("GOOGLE_DRIVE_EMPTY_BACKUP");
-  const disposition=response.headers.get("content-disposition")||"";
-  const match=disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
-  let filename=match?decodeURIComponent(match[1].replace(/^"|"$/g,"").trim()):"";
-  if(!filename)filename=`${customerId}_yuvika_backup.db`;
-  downloadBlob(blob,filename);
-  notice("Google Drive Backup download शुरू हो गया है।");
- }catch(e){
-  notice("Drive Backup download failed: "+msg(e.message),true);
- }finally{
-  if(button){
-   button.disabled=false;
-   button.textContent=oldLabel.includes("Not Available")?"⬇ Download Drive Backup · Not Available":"⬇ Download Drive Backup";
-  }
- }
 }
 async function resetOwnerPassword(d){
  const customerId=String(d?.customer?.customer_id||"").trim();
@@ -567,14 +538,22 @@ const admStyle=document.createElement("style");admStyle.textContent=`
 // Admin dashboard quick navigation: KPI cards focus the relevant Owner list filter.
 document.querySelectorAll(".stats article").forEach((card,index)=>{card.tabIndex=0;card.setAttribute("role","button");card.addEventListener("click",()=>{if(index===1){$("filter").value="ACTIVE";renderOwners()}else if(index===0){$("filter").value="ALL";renderOwners()}else{notice(index===2?"License totals are shown in Owner details.":"Installation totals are shown in Owner details.")}});card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();card.click()}})});
 
+admStyle.textContent+=`
+.adm-cf-functions{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 12px;padding:8px;border:1px solid var(--border,#dce2ec);border-radius:10px;background:rgba(74,120,220,.06)}
+.adm-cf-tab{border:1px solid var(--border,#dce2ec);border-radius:8px;padding:9px 12px;background:var(--card,#fff);color:inherit;font:600 12px inherit;cursor:pointer}
+.adm-cf-tab:hover,.adm-cf-tab.active{background:rgba(74,120,220,.16);border-color:#4b78e8;color:inherit}
+.adm-cf-note{font-size:12px;color:var(--muted);margin:0 0 10px}
+html[data-theme="dark"] .adm-cf-functions{background:#172942;border-color:#304562}
+html[data-theme="dark"] .adm-cf-tab{background:#142136;border-color:#304562;color:#e6edf7}
+html[data-theme="dark"] .adm-cf-tab.active{background:#203b60;border-color:#5b8fe2}
+@media(max-width:700px){.adm-cf-tab{flex:1 1 45%;text-align:center}}
+`;
 document.head.appendChild(admStyle);
 
 setTheme(theme);
 applyLanguage();
 try{let s=JSON.parse(sessionStorage.getItem(sk)||"null");if(s?.token&&new Date(s.expiresAt)>new Date()){session=s;appView();dashboard()}else{sessionStorage.removeItem(sk);loginView()}}catch{loginView()}
 })();
-const backupStyle=document.createElement("style");backupStyle.textContent=`.adm-backup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.adm-backup-grid>div{padding:13px;border:1px solid var(--border,var(--line));border-radius:10px;min-width:0}.adm-backup-grid small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.adm-backup-grid b{display:block;font-size:13px;overflow-wrap:anywhere}.adm-backup-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.adm-backup-actions button:disabled{opacity:.5;cursor:not-allowed}`;document.head.appendChild(backupStyle);
-
 const ownerMenuStyle=document.createElement("style");ownerMenuStyle.textContent=`
 .adm-owner-shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}
 .adm-owner-menu{position:sticky;top:12px;max-height:calc(100vh - 130px);overflow:auto;padding:14px;background:var(--card,rgba(20,35,58,.9));border:1px solid var(--border,#33445f);border-radius:14px}
