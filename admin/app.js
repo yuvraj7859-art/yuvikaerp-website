@@ -138,6 +138,10 @@ function unwrapBusinessRecord(row){
 }
 function getAdminColumns(table,rows){
  const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!ADMIN_TECH_KEYS.has(k)&&!k.startsWith("_"));
+ if(table==="cattle_feed_items"){
+  const productMasterFields=["item_name","feed_type","supplier_name","supplier_uid","unit_kg","unit_type","purchase_rate","is_active","unit_uid","record_status"];
+  return productMasterFields.filter(k=>keys.includes(k));
+ }
  const preset=ADMIN_COLUMN_PRESETS[table]||[];
  let ordered=preset.filter(k=>keys.includes(k));
  if(table==="farmers"){
