@@ -364,10 +364,45 @@ async function enrichCattleFeedRows(table,rows,d,unit){
  if(table!=="cattle_feed_items"&&table!=="cattle_feed_purchases"&&table!=="cattle_feed_stock_lots"&&table!=="cattle_feed_sales"&&table!=="cattle_feed_supplier_payments"&&table!=="cattle_feed_supplier_transactions")return rows;
  try{
   const suppliers=await getCattleFeedSupplierMap(d,unit);
-  return rows.map(r=>{
+  let enriched=rows.map(r=>{
    const uid=String(r.supplier_uid||"").trim();
    return uid?{...r,supplier_name:r.supplier_name||suppliers[uid]||uid}:r;
   });
+  // Product Master keeps initial rates at zero; Stock / Purchase stores the
+  // actual purchase-time purchase_rate and sale_rate. Show the latest
+  // purchase rates on the Product Master screen without modifying source rows.
+  if(table==="cattle_feed_items"){
+   let offset=0,purchases=[],total=0,hasMore=true,guard=0;
+   while(hasMore&&guard++<200){
+    const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:"cattle_feed_purchases",unit_uid:unit||"ALL",record_status:"ACTIVE",offset,limit:100});
+    const page=(res.rows||[]).map(unwrapBusinessRecord);purchases.push(...page);
+    total=Number(res.total??purchases.length);hasMore=!!res.has_more&&page.length>0;offset+=page.length;
+    if(purchases.length>=total)hasMore=false;
+   }
+   purchases.sort((a,b)=>{
+    const ad=String(a.purchase_date||a.created_at||"");
+    const bd=String(b.purchase_date||b.created_at||"");
+    if(ad!==bd)return bd.localeCompare(ad);
+    return Number(b.id||0)-Number(a.id||0);
+   });
+   const latestByItem={};
+   for(const purchase of purchases){
+    const itemUid=String(purchase.item_uid||"").trim();
+    if(itemUid&&!latestByItem[itemUid])latestByItem[itemUid]=purchase;
+   }
+   enriched=enriched.map(r=>{
+    const purchase=latestByItem[String(r.item_uid||"").trim()];
+    if(!purchase)return r;
+    const currentPurchase=Number(r.purchase_rate||0),currentSale=Number(r.sale_rate||0);
+    const latestPurchase=Number(purchase.purchase_rate||0),latestSale=Number(purchase.sale_rate||0);
+    return {
+     ...r,
+     purchase_rate:currentPurchase>0?currentPurchase:latestPurchase,
+     sale_rate:currentSale>0?currentSale:latestSale
+    };
+   });
+  }
+  return enriched;
  }catch{return rows}
 }
 
