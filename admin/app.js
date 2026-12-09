@@ -111,7 +111,7 @@ const ADMIN_COLUMN_PRESETS={
  milk_sale:["date","sale_date","shift","customer_name","party_name","milk_type","liter","quantity","rate","amount","payment_mode","status","unit_uid"],
  cattle_feed:["date","farmer_code","code","farmer_name","name","item_name","feed_name","quantity","rate","amount","balance","unit_uid","status"],
  cattle_feed_suppliers:["supplier_name","mobile","phone","address","upi_id","bank_name","bank_branch","account_holder","account_no","ifsc_code","is_active","unit_uid"],
- cattle_feed_items:["item_name","feed_type","supplier_name","supplier_uid","unit_kg","unit_type","purchase_rate","sale_rate","minimum_stock","is_active","unit_uid"],
+ cattle_feed_items:["item_name","feed_type","supplier_name","supplier_uid","unit_kg","unit_type","purchase_rate","is_active","unit_uid"],
  cattle_feed_purchases:["purchase_date","supplier_name","supplier_uid","item_name","item_uid","quantity","unit_kg","unit_type","purchase_rate","gross_amount","net_purchase_cost","paid_amount","due_amount","payment_status","unit_uid"],
  cattle_feed_stock_lots:["item_name","item_uid","supplier_name","supplier_uid","purchase_uid","original_quantity","remaining_quantity","unit_kg","unit_type","purchase_rate","created_at","unit_uid"],
  cattle_feed_supplier_transactions:["date","supplier_name","supplier_uid","transaction_type","amount","payment_mode","reference_no","remark","unit_uid"],
