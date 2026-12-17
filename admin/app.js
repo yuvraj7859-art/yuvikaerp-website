@@ -478,7 +478,7 @@ function renderDetail(d){
  <article class="card"><h3>${t("accountSnapshot")}</h3><div class="mini"><div><b>${active}</b><span>${t("activeCenters")}</span></div><div><b>${d.total_master_records||0}</b><span>${t("masterRecords")}</span></div><div><b>${ps.length}</b><span>${t("payments")}</span></div></div><div class="info"><div><small>${t("licenseStatus")}</small><b>${esc(statusText(lic?.status)||"—")}</b></div><div><small>${t("expiry")}</small><b>${date(lic?.expiry_date)}</b></div></div></article></div>
  <article class="card adm-network-card" data-owner-section="centers"><div class="adm-section-heading"><div><h3>${t("businessUnits")} (${u.length})</h3><p>Open a center to view its records below.</p></div><span class="adm-count-chip">${active} active</span></div><div class="adm-network-tree">${unitTreeHtml(allUnits,null,0,true)||unitHtml||"—"}</div></article>
  <article class="card" data-owner-section="licenses"><h3>${t("licenseHistory")}</h3><div class="table-wrap"><table><thead><tr><th>${t("type")}</th><th>${t("status")}</th><th>${t("start")}</th><th>${t("expiry")}</th><th>${t("remainingDays")}</th></tr></thead><tbody>${ls.map(x=>`<tr><td>${esc(x.license_type)}</td><td>${esc(statusText(x.status))}</td><td>${date(x.start_date)}</td><td>${date(x.expiry_date)}</td><td>${esc(x.remaining_days)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noLicenses")}</td></tr>`}</tbody></table></div></article>
- <article class="card" data-owner-section="devices"><h3>${t("deviceInstallations")} (${ds.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("status")}</th><th>${t("version")}</th><th>${t("deviceId")}</th><th>${t("installed")}</th><th>${t("lastSeen")}</th></tr></thead><tbody>${ds.map(x=>`<tr><td>${esc(statusText(x.status))}</td><td>${esc(x.app_version||t("notReported"))}</td><td>${esc(x.device_id||t("notReported"))}</td><td>${date(x.installed_at)}</td><td>${date(x.last_seen_at)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noInstallations")}</td></tr>`}</tbody></table></div></article>
+ <article class="card" data-owner-section="devices"><h3>${t("deviceInstallations")} (${ds.length})</h3><div class="table-wrap"><table><thead><tr><th>${t("status")}</th><th>${t("version")}</th><th>${t("deviceId")}</th><th>${t("installed")}</th><th>${t("lastSeen")}</th><th>Admin Action</th></tr></thead><tbody>${ds.map(x=>{const installationId=x.installation_id||x.id||"";return `<tr><td>${esc(statusText(x.status))}</td><td>${esc(x.app_version||t("notReported"))}</td><td>${esc(x.device_id||t("notReported"))}</td><td>${date(x.installed_at)}</td><td>${date(x.last_seen_at)}</td><td>${x.status==="REVOKED"&&installationId?`<button type="button" class="view-btn" data-reactivate-installation="${esc(installationId)}">Reactivate</button>`:"—"}</td></tr>`}).join("")||`<tr><td colspan="6">${t("noInstallations")}</td></tr>`}</tbody></table></div><small>Only REVOKED installations show the Reactivate action. Admin session and exact confirmation are required.</small></article>
  <article class="card" data-owner-section="payments"><h3>${t("payments")}</h3><div class="table-wrap"><table><thead><tr><th>${t("created")}</th><th>${t("amount")}</th><th>${t("paymentStatus")}</th><th>${t("method")}</th><th>${t("transaction")}</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${date(x.payment_date)}</td><td>${esc(x.amount)}</td><td>${esc(x.payment_status)}</td><td>${esc(x.payment_method)}</td><td>${esc(x.transaction_id)}</td></tr>`).join("")||`<tr><td colspan="5">${t("noPayments")}</td></tr>`}</tbody></table></div></article>
  <article class="card adm-modules-card" data-owner-section="modules"><div class="adm-section-heading"><div><h3>Business Modules</h3><p>Choose a module to inspect its synced records.</p></div><span class="adm-count-chip">${moduleTotals.length} modules</span></div><div class="adm-module-grid">${moduleCards||`<p>${t("noRecords")}</p>`}</div></article>
   <article class="card" data-owner-section="summary"><h3>${t("recordSummary")} ${d.record_summary_truncated?"— "+t("truncated"):""}</h3><div class="table-wrap"><table><thead><tr><th>${t("module")}</th><th>${t("center")}</th><th>${t("recordStatus")}</th><th>${t("count")}</th><th>${t("lastUpdated")}</th></tr></thead><tbody>${recordHtml||`<tr><td colspan="5">${t("noRecords")}</td></tr>`}</tbody></table></div><p>${t("totalReported")}: ${d.total_master_records||0}. ${t("summaryGrouped")}</p></article>
@@ -499,6 +499,7 @@ function renderDetail(d){
   selectedRecordUnit="ALL";selectedRecordTable=[...new Set(rs.map(x=>x.table_name))].sort()[0]||"";
   bindOwnerRecordViewer(d,allUnits,activeUnits);
   $("admResetOwnerPassword")?.addEventListener("click",()=>resetOwnerPassword(d));
+  $("detailContent").querySelectorAll("[data-reactivate-installation]").forEach(btn=>btn.addEventListener("click",()=>reactivateInstallation(d,btn.dataset.reactivateInstallation,btn)));
   $("detailContent").querySelectorAll("[data-delete-center]").forEach(btn=>btn.addEventListener("click",e=>{
    e.preventDefault();e.stopPropagation();
    const unit=u.find(x=>x.unit_uid===btn.dataset.deleteCenter);
@@ -536,6 +537,25 @@ function renderDetail(d){
   }));
   document.querySelector('[data-owner-menu="overview"]')?.click();
 }
+
+async function reactivateInstallation(d,installationId,button){
+ const customerId=String(d?.customer?.customer_id||"").trim();
+ const id=String(installationId||"").trim();
+ if(!/^YUV\d{6}$/.test(customerId)||!id){notice("Invalid customer or installation ID.",true);return}
+ if(!session?.token){notice(t("sessionExpired"),true);loginView();return}
+ const confirmation=`REACTIVATE ${customerId} ${id}`;
+ if(!window.confirm(`Reactivate this revoked device for ${customerId}?\n\nThis will restore server authorization for this installation. It will not upload, download, or replace phone data.`))return;
+ const typed=window.prompt(`Type this exact confirmation to continue:\n${confirmation}`);
+ if(typed!==confirmation){notice("Confirmation did not match. Device was not changed.",true);return}
+ if(button){button.disabled=true;button.textContent="Reactivating…"}
+ try{
+  const result=await api("installation_reactivate",{customer_id:customerId,installation_id:id,confirmation});
+  if(result.success===true){notice(`Installation reactivated for ${customerId}. Refreshing device status…`);await loadDetail(customerId)}
+  else{notice("Server did not confirm reactivation. Device status was not changed.",true)}
+ }catch(e){notice("Device reactivation failed: "+msg(e.message),true)}
+ finally{if(button&&button.isConnected){button.disabled=false;button.textContent="Reactivate"}}
+}
+
 async function resetOwnerPassword(d){
  const customerId=String(d?.customer?.customer_id||"").trim();
  const ownerName=String(d?.customer?.owner_name||d?.customer?.dairy_name||customerId);
