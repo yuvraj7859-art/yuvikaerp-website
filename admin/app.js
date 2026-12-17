@@ -546,7 +546,14 @@ async function reactivateInstallation(d,installationId,button){
  const confirmation=`REACTIVATE ${customerId} ${id}`;
  if(!window.confirm(`Reactivate this revoked device for ${customerId}?\n\nThis will restore server authorization for this installation. It will not upload, download, or replace phone data.`))return;
  const typed=window.prompt(`Type this exact confirmation to continue:\n${confirmation}`);
- if(String(typed??"").trim()!==confirmation){notice("Confirmation did not match. Device was not changed.",true);return}
+ // Normalize accidental outer/repeated spaces and invisible zero-width characters.
+ // The server still receives the canonical confirmation string generated above.
+ const normalizeConfirmation=value=>String(value??"")
+  .replace(/[\u200B-\u200D\uFEFF]/g,"")
+  .trim().replace(/\s+/g," ").toUpperCase();
+ if(normalizeConfirmation(typed)!==normalizeConfirmation(confirmation)){
+  notice("Confirmation did not match. Device was not changed.",true);return
+ }
  if(button){button.disabled=true;button.textContent="Reactivating…"}
  try{
   const result=await api("installation_reactivate",{customer_id:customerId,installation_id:id,confirmation});
