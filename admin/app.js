@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const cfg=window.YUVIKA_ADMIN_CONFIG||{},url=(cfg.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/admin-api",key=cfg.SUPABASE_ANON_KEY||"",sk="yuvika_admin_session_v1",$=id=>document.getElementById(id);
-let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},showInactiveCenters=false,reportSort={key:"",dir:1},reportFilters={from:"",to:"",search:""},lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
+let session=null,owners=[],licenses=[],installs=[],selectedRecordUnit="ALL",selectedRecordTable="",recordOffset=0,ownerRecordsCache={key:"",rows:[],total:0},farmerNameCache={key:"",map:{}},showInactiveCenters=false,reportSort={key:"",dir:1},reportFilters={from:"",to:"",search:""},lang=localStorage.getItem("yuvika_admin_language")||"en",theme=localStorage.getItem("yuvika_admin_theme_v1")||"light";
 const T={
 en:{darkMode:"🌙 Dark",lightMode:"☀ Light",adminPanel:"Admin Panel",loginSubtitle:"Sign in to manage Owner accounts.",adminId:"Admin ID",password:"Password",signIn:"Sign in →",adminConsole:"ADMIN CONSOLE",dashboard:"Dashboard",secureSession:"Secure admin session",signOut:"↪ Sign out",ownerOverview:"Owner overview",overviewSubtitle:"Monitor registered dairies, licenses and installations.",totalOwners:"Total Owners",registeredAccounts:"Registered accounts",activeOwners:"Active Owners",ownerAccountStatus:"Owner account status",activeLicenses:"Active Licenses",licenseRecords:"License records",activeInstallations:"Active Installations",deviceRecords:"Device records",ownerAccounts:"Owner accounts",selectOwner:"Select an Owner to open account details.",searchPlaceholder:"Search ID, dairy, owner, mobile, email…",allStatuses:"All statuses",active:"Active",inactive:"Inactive",customerId:"Customer ID",dairyOwner:"Dairy / Owner",mobile:"Mobile",email:"Email",plan:"Plan",status:"Status",created:"Created",loading:"Loading…",backOwners:"← Back to Owners",owners:"owners",of:"of",view:"View →",noMatches:"No matching Owner accounts.",updated:"Updated",loginSuccess:"Admin login successful.",signedOut:"Signed out.",notLinked:"Not linked",ownerDetail:"Owner Detail",accountSnapshot:"Account snapshot",activeCenters:"Active centers",masterRecords:"Master records",payments:"Payments",licenseStatus:"License status",expiry:"Expiry",businessUnits:"Business Units / Centers",licenseHistory:"License History",type:"Type",start:"Start",remainingDays:"Remaining days",deviceInstallations:"Device Installations",version:"Version",deviceId:"Device ID",installed:"Installed",lastSeen:"Last seen",notReported:"Not reported",noInstallations:"No installation records.",noLicenses:"No license records.",noPayments:"No payment records.",amount:"Amount",paymentStatus:"Payment status",method:"Method",transaction:"Transaction ID",recordSummary:"Server Record Summary",truncated:"TRUNCATED",module:"Module",center:"Center",recordStatus:"Record status",count:"Count",lastUpdated:"Last updated",historicalCenter:"Historical / Deleted Center",unassigned:"Unassigned",noRecords:"No master records found.",totalReported:"Total records reported",summaryGrouped:"Summary counts are grouped by module, status and unit.",invalidCredentials:"Admin ID or password is incorrect.",rateLimited:"Too many failed attempts. Try again after 15 minutes.",sessionExpired:"Admin session expired or invalid. Please sign in again.",adminInactive:"Admin account is inactive.",passwordChange:"Password change is required before continuing.",configMissing:"Supabase legacy anon key is missing in config.js.",unknownError:"Unexpected error. Please try again.",loginWait:"Signing in…"},
 hi:{darkMode:"🌙 डार्क",lightMode:"☀ लाइट",adminPanel:"एडमिन पैनल",loginSubtitle:"ओनर अकाउंट प्रबंधित करने के लिए लॉगिन करें।",adminId:"एडमिन आईडी",password:"पासवर्ड",signIn:"लॉगिन करें →",adminConsole:"एडमिन कंसोल",dashboard:"डैशबोर्ड",secureSession:"सुरक्षित एडमिन सेशन",signOut:"↪ लॉगआउट",ownerOverview:"ओनर का अवलोकन",overviewSubtitle:"रजिस्टर्ड डेयरी, लाइसेंस और डिवाइस देखें।",totalOwners:"कुल ओनर",registeredAccounts:"रजिस्टर्ड अकाउंट",activeOwners:"सक्रिय ओनर",ownerAccountStatus:"ओनर अकाउंट की स्थिति",activeLicenses:"सक्रिय लाइसेंस",licenseRecords:"लाइसेंस रिकॉर्ड",activeInstallations:"सक्रिय इंस्टॉलेशन",deviceRecords:"डिवाइस रिकॉर्ड",ownerAccounts:"ओनर अकाउंट",selectOwner:"अकाउंट की जानकारी देखने के लिए ओनर चुनें।",searchPlaceholder:"आईडी, डेयरी, ओनर, मोबाइल या ईमेल खोजें…",allStatuses:"सभी स्थितियाँ",active:"सक्रिय",inactive:"निष्क्रिय",customerId:"कस्टमर आईडी",dairyOwner:"डेयरी / ओनर",mobile:"मोबाइल",email:"ईमेल",plan:"प्लान",status:"स्थिति",created:"बनाने की तारीख",loading:"लोड हो रहा है…",backOwners:"← ओनर सूची पर जाएँ",owners:"ओनर",of:"में से",view:"देखें →",noMatches:"कोई ओनर अकाउंट नहीं मिला।",updated:"अपडेट",loginSuccess:"एडमिन लॉगिन सफल हुआ।",signedOut:"लॉगआउट हो गया।",notLinked:"लिंक नहीं है",ownerDetail:"ओनर विवरण",accountSnapshot:"अकाउंट सारांश",activeCenters:"सक्रिय सेंटर",masterRecords:"कुल मास्टर रिकॉर्ड",payments:"पेमेंट",licenseStatus:"लाइसेंस स्थिति",expiry:"समाप्ति",businessUnits:"बिजनेस यूनिट / सेंटर",licenseHistory:"लाइसेंस इतिहास",type:"प्रकार",start:"शुरुआत",remainingDays:"बाकी दिन",deviceInstallations:"डिवाइस इंस्टॉलेशन",version:"वर्जन",deviceId:"डिवाइस आईडी",installed:"इंस्टॉल तारीख",lastSeen:"आखिरी बार देखा",notReported:"जानकारी उपलब्ध नहीं",noInstallations:"कोई इंस्टॉलेशन रिकॉर्ड नहीं।",noLicenses:"कोई लाइसेंस रिकॉर्ड नहीं।",noPayments:"कोई पेमेंट रिकॉर्ड नहीं।",amount:"राशि",paymentStatus:"पेमेंट स्थिति",method:"तरीका",transaction:"ट्रांजैक्शन आईडी",recordSummary:"सर्वर रिकॉर्ड सारांश",truncated:"अधूरा डेटा",module:"मॉड्यूल",center:"सेंटर",recordStatus:"रिकॉर्ड स्थिति",count:"संख्या",lastUpdated:"आखिरी अपडेट",historicalCenter:"पुराना / हटाया गया सेंटर",unassigned:"असाइन नहीं",noRecords:"कोई मास्टर रिकॉर्ड नहीं मिला।",totalReported:"कुल रिकॉर्ड",summaryGrouped:"सारांश मॉड्यूल, स्थिति और यूनिट के अनुसार है।",invalidCredentials:"एडमिन आईडी या पासवर्ड गलत है।",rateLimited:"कई गलत प्रयास हुए। 15 मिनट बाद कोशिश करें।",sessionExpired:"एडमिन सेशन समाप्त या अमान्य है। फिर लॉगिन करें।",adminInactive:"एडमिन अकाउंट निष्क्रिय है।",passwordChange:"आगे बढ़ने से पहले पासवर्ड बदलना जरूरी है।",configMissing:"config.js में Supabase Legacy anon key नहीं मिली।",unknownError:"अनपेक्षित त्रुटि। दोबारा कोशिश करें।",loginWait:"लॉगिन हो रहा है…"},
@@ -144,6 +144,11 @@ function getAdminColumns(table,rows){
  }
  const preset=ADMIN_COLUMN_PRESETS[table]||[];
  let ordered=preset.filter(k=>keys.includes(k));
+ if(table==="milk_collection"){
+  const codeKey=keys.includes("farmer_code")?"farmer_code":(keys.includes("code")?"code":"");
+  const preferred=["date","collection_date","shift",codeKey,"farmer_name","milk_type","liter","liters","fat","snf","clr","rate","amount","unit_uid","status"].filter(Boolean);
+  ordered=[...new Set(preferred)].filter(k=>keys.includes(k));
+ }
  if(table==="farmers"){
   ordered=["code","farmer_display_name","mobile","milk_type","address","unit_uid","status","bank","balance"].filter(k=>keys.includes(k));
   ordered=ordered.filter(k=>!["name","farmer_name","name_en","name_hi","name_mr","farmer_name_en","farmer_name_hi","farmer_name_mr"].includes(k));
@@ -196,7 +201,7 @@ async function loadOwnerRecords(d,append=false){
     hasMore=!!result.has_more&&page.length>0;offset+=page.length;
     if(all.length>=total)hasMore=false;
    }
-   all=await enrichCattleFeedRows(table,all,d,unit);ownerRecordsCache={key:cacheKey,rows:sortAdminRows(table,all),total};
+   all=await enrichMilkCollectionFarmerNames(table,all,d,unit);all=await enrichCattleFeedRows(table,all,d,unit);ownerRecordsCache={key:cacheKey,rows:sortAdminRows(table,all),total};
    if(hasMore)notice("Showing the first 20,000 records. Narrow the Center filter for a complete report.",true);
   }else if(ownerRecordsCache.key!==cacheKey){
    return loadOwnerRecords(d,false);
@@ -255,7 +260,7 @@ async function getAllCurrentReportRows(d){
   if(all.length>=total)hasMore=false;
  }
  if(total!==null&&all.length<total)notice(`Export contains ${all.length} of ${total} records. Narrow the Center filter to export the complete data.`,true);
- all=await enrichCattleFeedRows(table,all,d,unit);return {table,unit,rows:sortAdminRows(table,all)};
+ all=await enrichMilkCollectionFarmerNames(table,all,d,unit);all=await enrichCattleFeedRows(table,all,d,unit);return {table,unit,rows:sortAdminRows(table,all)};
 }
 
 function exportCell(v){
@@ -364,6 +369,37 @@ function updateCattleFeedFunctionTabs(d){
  select.value=choices.includes(current)?current:(choices.includes(preferred)?preferred:choices[0]||"");
  selectedRecordTable=select.value;
 }
+async function enrichMilkCollectionFarmerNames(table,rows,d,unit){
+ if(table!=="milk_collection")return rows;
+ const cacheKey=`${d.customer?.customer_id||""}|${unit||"ALL"}`;
+ try{
+  if(farmerNameCache.key!==cacheKey){
+   let offset=0,all=[],total=0,hasMore=true,guard=0;
+   while(hasMore&&guard++<200){
+    const res=await api("owner_records",{customer_id:d.customer?.customer_id,table_name:"farmers",unit_uid:unit||"ALL",record_status:"ACTIVE",offset,limit:100});
+    const page=(res.rows||[]).map(unwrapBusinessRecord);all.push(...page);
+    total=Number(res.total??all.length);hasMore=!!res.has_more&&page.length>0;offset+=page.length;
+    if(all.length>=total)hasMore=false;
+   }
+   const map={};
+   all.forEach(f=>{
+    const code=String(f.farmer_code??f.code??f.farmer_id??"").trim();
+    const name=ADMIN_NAME_KEYS.map(k=>f[k]).find(v=>v!==null&&v!==undefined&&String(v).trim()!=="")||f.farmer_display_name||"";
+    if(code&&name)map[code]=String(name).trim();
+   });
+   farmerNameCache={key:cacheKey,map};
+  }
+  return rows.map(r=>{
+   const code=String(r.farmer_code??r.code??r.farmer_id??"").trim();
+   const ownName=ADMIN_NAME_KEYS.map(k=>r[k]).find(v=>v!==null&&v!==undefined&&String(v).trim()!=="");
+   return {...r,farmer_name:(ownName||r.farmer_display_name||farmerNameCache.map[code]||"")};
+  });
+ }catch(e){
+  // Keep the report readable even if farmer master lookup is unavailable.
+  return rows.map(r=>({...r,farmer_name:r.farmer_name||r.farmer_display_name||""}));
+ }
+}
+
 async function enrichCattleFeedRows(table,rows,d,unit){
  if(table!=="cattle_feed_items"&&table!=="cattle_feed_purchases"&&table!=="cattle_feed_stock_lots"&&table!=="cattle_feed_sales"&&table!=="cattle_feed_supplier_payments"&&table!=="cattle_feed_supplier_transactions")return rows;
  try{
